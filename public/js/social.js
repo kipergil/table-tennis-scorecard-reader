@@ -1,5 +1,6 @@
 // Renders an Instagram-ready result card onto a <canvas>.
 import { displayTitle, gameString, isSingleMatch, metaLine, resultString, sides } from "./model.js";
+import { sportOf } from "./sports.js";
 
 export const SIZES = {
   post: { w: 1080, h: 1350 },
@@ -77,31 +78,76 @@ function fitHeadline(ctx, text, maxW, maxLines, max, min) {
   return { size: min, lines: wrap(ctx, text, maxW, maxLines) };
 }
 
+// Doubles pairs ("A / B") get one partner per line so neither name is cut off.
+function sideLines(ctx, name, maxW) {
+  const partners = String(name).split(/\s*\/\s*/).filter(Boolean);
+  if (partners.length === 2) return partners.map((n, i) => fitText(ctx, i === 0 ? `${n} /` : n, maxW));
+  return wrap(ctx, name, maxW, 2);
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
 }
 
-function drawBackground(ctx, W, H, t) {
+// Faint top-down court for each sport, inset from the edges.
+function drawCourt(ctx, W, H, t, court) {
+  const x0 = 28, y0 = 28, x1 = W - 28, y1 = H - 28;
+  const cw = x1 - x0, ch = y1 - y0, midY = y0 + ch / 2, midX = x0 + cw / 2;
+  const line = (ax, ay, bx, by) => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); };
+  ctx.save();
+  ctx.strokeStyle = t.line;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(x0, y0, cw, ch);
+
+  if (court === "padel") {
+    // 10 m x 20 m: net across the middle, service lines 6.95 m from the net, centre service lines,
+    // and heavier glass back walls that wrap 4 m down each side.
+    const svc = (6.95 / 10) * (ch / 2);
+    ctx.lineWidth = 6;
+    line(x0, midY, x1, midY);
+    ctx.lineWidth = 3;
+    line(x0, midY - svc, x1, midY - svc);
+    line(x0, midY + svc, x1, midY + svc);
+    line(midX, midY - svc, midX, midY + svc);
+    ctx.lineWidth = 10;
+    ctx.globalAlpha = 0.35;
+    const wall = (4 / 20) * ch;
+    ctx.beginPath(); ctx.moveTo(x0, y0 + wall); ctx.lineTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + wall); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, y1 - wall); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - wall); ctx.stroke();
+  } else if (court === "pickleball") {
+    // 20 ft x 44 ft: net across the middle, the 7 ft non-volley zone ("kitchen") either side,
+    // and centre lines from the kitchen to each baseline.
+    const kitchen = (7 / 22) * (ch / 2);
+    ctx.fillStyle = t.line;
+    ctx.globalAlpha = 0.08;
+    ctx.fillRect(x0, midY - kitchen, cw, kitchen * 2);
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 6;
+    line(x0, midY, x1, midY);
+    ctx.lineWidth = 3;
+    line(x0, midY - kitchen, x1, midY - kitchen);
+    line(x0, midY + kitchen, x1, midY + kitchen);
+    line(midX, y0, midX, midY - kitchen);
+    line(midX, midY + kitchen, midX, y1);
+  } else {
+    // Table tennis table: border and the dashed centre (doubles) line.
+    ctx.setLineDash([2, 14]);
+    ctx.lineWidth = 3;
+    line(midX, y0, midX, y1);
+  }
+  ctx.restore();
+}
+
+function drawBackground(ctx, W, H, t, court) {
   const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
   g.addColorStop(0, t.bg[0]);
   g.addColorStop(1, t.bg[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // A table tennis table seen from above: border and centre line.
-  ctx.save();
-  ctx.strokeStyle = t.line;
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(28, 28, W - 56, H - 56);
-  ctx.setLineDash([2, 14]);
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(W / 2, 28);
-  ctx.lineTo(W / 2, H - 28);
-  ctx.stroke();
-  ctx.restore();
+  drawCourt(ctx, W, H, t, court);
 
   // Soft glow in the corner, like stadium lighting.
   const r = ctx.createRadialGradient(W * 0.9, H * 0.05, 0, W * 0.9, H * 0.05, W * 0.8);
@@ -152,7 +198,8 @@ export function renderSocial(canvas, data, opts) {
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.textBaseline = "alphabetic";
-  drawBackground(ctx, W, H, t);
+  const sport = sportOf(data);
+  drawBackground(ctx, W, H, t, sport.court);
 
   const P = 84;
   const story = size === "story";
@@ -171,7 +218,7 @@ export function renderSocial(canvas, data, opts) {
   }
 
   // Eyebrow (competition · date).
-  const meta = metaLine(data).toUpperCase();
+  const meta = [sport.label, metaLine(data)].filter(Boolean).join(" · ").toUpperCase();
   if (meta) {
     ctx.font = font(600, 26);
     ctx.fillStyle = t.accent;
@@ -213,15 +260,24 @@ export function renderSocial(canvas, data, opts) {
   ctx.font = font(500, numSize * 0.6, MONO);
   ctx.fillText("–", W / 2, cy + numSize * 0.22);
   const nameW = W / 2 - 190 - P - 24;
-  ctx.font = font(800, square ? 34 : 40);
+  // Shrink the side names together (down to 26px) until every line fits without an ellipsis.
+  let nameSize = square ? 34 : 40;
+  const partnerLines = (n) => String(n).split(/\s*\/\s*/).map((x, i, a) => (a.length === 2 && i === 0 ? `${x} /` : x));
+  const longest = [...partnerLines(s.home), ...partnerLines(s.away)];
+  while (nameSize > 26) {
+    ctx.font = font(800, nameSize);
+    if (longest.every((l) => ctx.measureText(l).width <= nameW || l.includes(" ") && !/\//.test(s.home + s.away))) break;
+    nameSize -= 2;
+  }
+  ctx.font = font(800, nameSize);
   ctx.textAlign = "left";
   ctx.fillStyle = homeWins ? t.text : t.muted;
-  const homeLines = wrap(ctx, s.home, nameW, 2);
-  homeLines.forEach((l, i) => ctx.fillText(l, P + 34, cy + (i - (homeLines.length - 1) / 2) * 44 + 14));
+  const homeLines = sideLines(ctx, s.home, nameW);
+  homeLines.forEach((l, i) => ctx.fillText(l, P + 34, cy + (i - (homeLines.length - 1) / 2) * nameSize * 1.1 + nameSize * 0.35));
   ctx.textAlign = "right";
   ctx.fillStyle = awayWins ? t.text : t.muted;
-  const awayLines = wrap(ctx, s.away, nameW, 2);
-  awayLines.forEach((l, i) => ctx.fillText(l, W - P - 34, cy + (i - (awayLines.length - 1) / 2) * 44 + 14));
+  const awayLines = sideLines(ctx, s.away, nameW);
+  awayLines.forEach((l, i) => ctx.fillText(l, W - P - 34, cy + (i - (awayLines.length - 1) / 2) * nameSize * 1.1 + nameSize * 0.35));
   ctx.textAlign = "left";
   if (homeWins || awayWins) {
     ctx.fillStyle = t.accent;
@@ -256,7 +312,7 @@ export function renderSocial(canvas, data, opts) {
       ctx.fillStyle = t.muted;
       ctx.letterSpacing = "3px";
       ctx.textAlign = "center";
-      ctx.fillText("GAME BY GAME", W / 2, y + 4);
+      ctx.fillText(`${sport.unit.toUpperCase()} BY ${sport.unit.toUpperCase()}`, W / 2, y + 4);
       ctx.letterSpacing = "0px";
       y += 30;
       const gap = 16;
@@ -270,10 +326,26 @@ export function renderSocial(canvas, data, opts) {
         ctx.fill();
         ctx.font = font(500, 22);
         ctx.fillStyle = t.muted;
-        ctx.fillText(`GAME ${i + 1}`, x + chipW / 2, y + 40);
+        ctx.fillText(`${sport.unit.toUpperCase()} ${i + 1}`, x + chipW / 2, y + 40);
         ctx.font = font(700, Math.min(50, chipW / 3.3), MONO);
         ctx.fillStyle = t.text;
-        ctx.fillText(`${g.home ?? "?"}-${g.away ?? "?"}`, x + chipW / 2, y + chipH * 0.62);
+        const main = `${g.home ?? "?"}-${g.away ?? "?"}`;
+        if (sport.id === "padel" && g.tiebreak !== null && g.tiebreak !== undefined) {
+          // Padel tiebreak: small superscript loser points, e.g. 7-6⁽⁵⁾.
+          const mw = ctx.measureText(main).width;
+          const supSize = Math.round(Math.min(50, chipW / 3.3) * 0.5);
+          ctx.font = font(700, supSize, MONO);
+          const sup = `(${g.tiebreak})`;
+          const sw = ctx.measureText(sup).width;
+          const left = x + chipW / 2 - (mw + sw) / 2;
+          ctx.textAlign = "left";
+          ctx.fillText(sup, left + mw + 2, y + chipH * 0.62 - supSize * 0.9);
+          ctx.font = font(700, Math.min(50, chipW / 3.3), MONO);
+          ctx.fillText(main, left, y + chipH * 0.62);
+          ctx.textAlign = "center";
+        } else {
+          ctx.fillText(main, x + chipW / 2, y + chipH * 0.62);
+        }
         ctx.fillStyle = homeWon ? t.accent : t.muted;
         roundRect(ctx, x + chipW / 2 - 24, y + chipH - 34, 48, 6, 3);
         ctx.fill();
@@ -316,7 +388,7 @@ export function renderSocial(canvas, data, opts) {
       if (!compact) {
         ctx.font = font(500, 19, MONO);
         ctx.fillStyle = t.muted;
-        ctx.fillText(fitText(ctx, gameString(m, "-"), W - P * 2 - 60), W / 2, ry + rowH * 0.8);
+        ctx.fillText(fitText(ctx, gameString(m, "-", sport.id), W - P * 2 - 60), W / 2, ry + rowH * 0.8);
       }
       ctx.textAlign = "left";
     });

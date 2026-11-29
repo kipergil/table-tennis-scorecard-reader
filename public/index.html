@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Rally Sheet — Scorecard Reader</title>
-  <meta name="description" content="Snap a table tennis scorecard. Get a clean digital copy and an Instagram-ready result card." />
+  <meta name="description" content="Snap a table tennis, padel or pickleball scorecard. Get a clean digital copy and an Instagram-ready result card." />
   <meta name="theme-color" content="#0b1a2e" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,9 +28,9 @@
     <!-- ======== UPLOAD ======== -->
     <section id="viewUpload" class="view">
       <div class="hero">
-        <p class="eyebrow">Table tennis scorecard reader</p>
+        <p class="eyebrow">Table tennis · Padel · Pickleball</p>
         <h1>Snap the sheet.<br /><em>Share the result.</em></h1>
-        <p class="lede">Upload a photo of any league or match scorecard. We read it, you check it, then export a clean PDF or a post ready for Instagram.</p>
+        <p class="lede">Upload a photo of any league or match scorecard. We work out the sport and read it, you check it, then export a clean PDF or a post ready for Instagram.</p>
       </div>
 
       <label class="dropzone" id="dropzone" tabindex="0">
@@ -44,6 +44,14 @@
         </div>
       </label>
 
+      <div class="sport-picker" role="radiogroup" aria-label="Sport">
+        <span class="sp-label">Sport</span>
+        <button class="sp-chip" role="radio" data-sport-pick="auto">✨ Auto-detect</button>
+        <button class="sp-chip" role="radio" data-sport-pick="table_tennis">Table tennis</button>
+        <button class="sp-chip" role="radio" data-sport-pick="padel">Padel</button>
+        <button class="sp-chip" role="radio" data-sport-pick="pickleball">Pickleball</button>
+      </div>
+
       <div class="upload-actions">
         <label class="btn btn-ghost camera-btn">
           <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
@@ -54,7 +62,7 @@
       </div>
 
       <ol class="steps">
-        <li><span>1</span><div><b>Upload</b><p>Any angle, any lighting. Handwriting is fine.</p></div></li>
+        <li><span>1</span><div><b>Upload</b><p>Any angle, any lighting, handwriting too. The sport is detected for you.</p></div></li>
         <li><span>2</span><div><b>Review</b><p>Every name and point is editable. Hard-to-read cells are flagged.</p></div></li>
         <li><span>3</span><div><b>Export &amp; share</b><p>PDF, Word, CSV or text, plus a 1080px post for Instagram.</p></div></li>
       </ol>
@@ -66,7 +74,7 @@
         <div class="proc-photo"><img id="procImg" alt="Uploaded scorecard" /><div class="scanline"></div></div>
         <div class="proc-text">
           <div class="rally" aria-hidden="true"><i></i></div>
-          <h2>Reading your scorecard…</h2>
+          <h2 id="procTitle">Reading your scorecard…</h2>
           <p id="procStatus">Finding players, games and points.</p>
         </div>
       </div>
@@ -97,6 +105,15 @@
             <img id="wsImg" alt="Original scorecard photo" />
             <figcaption>Original photo · <button class="link" data-action="zoom">view full size</button></figcaption>
           </figure>
+          <div class="sport-check" id="sportCheck" hidden>
+            <h4>Check the sport</h4>
+            <p id="sportCheckText"></p>
+            <div class="row-gap">
+              <button class="sp-chip small" data-sport-confirm="table_tennis">Table tennis</button>
+              <button class="sp-chip small" data-sport-confirm="padel">Padel</button>
+              <button class="sp-chip small" data-sport-confirm="pickleball">Pickleball</button>
+            </div>
+          </div>
           <div class="flags" id="flags" hidden>
             <h4>Double-check these</h4>
             <ul id="flagList"></ul>
@@ -107,7 +124,13 @@
         <div class="ws-panel" id="panelDigital">
           <div class="card">
             <div class="fields">
-              <label class="f f-wide"><span>Title</span><input data-bind="title" /></label>
+              <label class="f"><span>Sport</span>
+                <select data-bind="sport">
+                  <option value="table_tennis">Table tennis</option><option value="padel">Padel</option>
+                  <option value="pickleball">Pickleball</option>
+                </select>
+              </label>
+              <label class="f f-span3"><span>Title</span><input data-bind="title" /></label>
               <label class="f"><span>Competition</span><input data-bind="competition" /></label>
               <label class="f"><span>Date</span><input data-bind="date" /></label>
               <label class="f"><span>Venue</span><input data-bind="venue" /></label>
@@ -115,6 +138,12 @@
                 <select data-bind="format">
                   <option value="team">Team match</option><option value="singles">Singles</option>
                   <option value="doubles">Doubles</option><option value="unknown">Other</option>
+                </select>
+              </label>
+              <label class="f" id="fPointsTo" hidden><span>Games to</span>
+                <select data-bind="points_to">
+                  <option value="0">Not sure</option><option value="11">11 points</option>
+                  <option value="15">15 points</option><option value="21">21 points</option>
                 </select>
               </label>
             </div>

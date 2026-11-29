@@ -330,3 +330,25 @@ a.btn { text-decoration: none; }
   .share-score .num-away { grid-row: 2; grid-column: 3; text-align: right; }
   .sd-stale { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------- multi-sport ---------- */
+.sport-picker { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 22px auto 0; max-width: 760px; }
+.sp-label { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; margin-right: 4px; }
+.sp-chip { background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); border-radius: 999px; padding: 8px 16px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+.sp-chip:hover { border-color: var(--ball); }
+.sp-chip.active { background: var(--ball); border-color: var(--ball); color: #1a0d02; }
+.sp-chip.small { padding: 5px 12px; font-size: 13px; }
+.upload-actions { margin-top: 14px; }
+.f-span3 { grid-column: span 3; }
+.sport-check { margin-top: 14px; padding: 14px; border-radius: var(--radius); background: var(--ball-soft); border: 1px solid rgba(255,122,26,.4); }
+.sport-check h4 { color: var(--ball); font-size: 14px; margin-bottom: 4px; }
+.sport-check p { margin: 0 0 10px; font-size: 14px; }
+.ws-photo .sport-check { margin-top: 14px; }
+.matches .pair.invalid input { border-color: #f87171; background: rgba(248,113,113,.10); }
+.matches.is-padel .pts { width: 96px; }
+.matches .pair input.tb { width: 28px; flex: none; font-size: 11px; padding: 6px 1px; color: var(--muted); }
+.tile .sport-badge { position: absolute; top: 10px; right: 46px; font-size: 11px; font-weight: 700; background: rgba(11,26,46,.85); color: var(--text); padding: 3px 9px; border-radius: 999px; }
+@media (max-width: 640px) {
+  .f-span3 { grid-column: 1 / -1; }
+  .sport-picker { justify-content: flex-start; }
+}

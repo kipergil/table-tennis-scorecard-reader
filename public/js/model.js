@@ -1,10 +1,15 @@
-// Scorecard data helpers shared by the editor, exporters and social renderer.
+// Scorecard data helpers shared by the editor, exporters, social renderer and server.
+import { SPORT_IDS, formatUnit, sportOf, unitWinner } from "./sports.js";
 
 export function normalize(raw = {}) {
   const num = (v) => (v === "" || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
   const str = (v) => (v === null || v === undefined ? "" : String(v));
   const matches = Array.isArray(raw.matches) ? raw.matches : [];
   return {
+    // Cards saved before multi-sport support were all table tennis.
+    sport: SPORT_IDS.includes(raw.sport) ? raw.sport : "table_tennis",
+    sport_confidence: raw.sport_confidence === "low" ? "low" : "high",
+    points_to: num(raw.points_to) || 0,
     title: str(raw.title),
     competition: str(raw.competition),
     date: str(raw.date),
@@ -20,7 +25,11 @@ export function normalize(raw = {}) {
       label: str(m.label),
       home_player: str(m.home_player),
       away_player: str(m.away_player),
-      games: (Array.isArray(m.games) ? m.games : []).map((g) => ({ home: num(g?.home), away: num(g?.away) })),
+      games: (Array.isArray(m.games) ? m.games : []).map((g) => ({
+        home: num(g?.home),
+        away: num(g?.away),
+        tiebreak: num(g?.tiebreak),
+      })),
       home_games_won: num(m.home_games_won),
       away_games_won: num(m.away_games_won),
       winner: m.winner === "home" || m.winner === "away" ? m.winner : null,
@@ -32,13 +41,14 @@ export function emptyMatch() {
   return { label: "", home_player: "", away_player: "", games: [], home_games_won: null, away_games_won: null, winner: null };
 }
 
-// Recompute games won / winners / overall score from the points the user sees.
+// Recompute games/sets won, winners and the overall score from the scores the user sees.
 export function recalc(d) {
   for (const m of d.matches) {
     let h = 0, a = 0;
     for (const g of m.games) {
-      if (g.home === null || g.away === null || g.home === g.away) continue;
-      if (g.home > g.away) h++; else a++;
+      const w = unitWinner(g);
+      if (w === "home") h++;
+      else if (w === "away") a++;
     }
     if (h + a > 0) {
       m.home_games_won = h;
@@ -47,7 +57,7 @@ export function recalc(d) {
     }
   }
   const decided = d.matches.filter((m) => m.winner);
-  if (decided.length) {
+  if (decided.length && !isSingleMatch(d)) {
     d.home_score = decided.filter((m) => m.winner === "home").length;
     d.away_score = decided.filter((m) => m.winner === "away").length;
   }
@@ -82,10 +92,10 @@ export function displayTitle(d) {
   return `${s.home} vs ${s.away}`;
 }
 
-export function gameString(m, sep = "-") {
+export function gameString(m, sep = "-", sportId = "table_tennis") {
   return m.games
     .filter((g) => g.home !== null || g.away !== null)
-    .map((g) => `${g.home ?? "?"}${sep}${g.away ?? "?"}`)
+    .map((g) => formatUnit(sportId, g, sep))
     .join("  ");
 }
 
@@ -96,6 +106,10 @@ export function resultString(m) {
 
 export function metaLine(d) {
   return [d.competition, d.date, d.venue].filter(Boolean).join(" · ");
+}
+
+export function sportLabel(d) {
+  return sportOf(d).label;
 }
 
 export function slug(d) {

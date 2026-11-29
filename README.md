@@ -1,6 +1,6 @@
-# RallySheet: table tennis scorecard reader
+# RallySheet: table tennis, padel and pickleball scorecard reader
 
-Upload a photo of a table tennis scorecard. RallySheet reads it with Claude's vision model and gives you:
+Upload a photo of a **table tennis, padel or pickleball** scorecard. RallySheet works out the sport, reads the card with Claude's vision model and gives you:
 
 1. **A digital copy** you can check and edit, then export as **PDF, Word (.doc), CSV, plain text, Markdown or JSON**.
 2. **A result image ready for social media** (Instagram post 4:5, square 1:1 or story 9:16, all 1080px wide). You can change the headline, message, hashtags and theme, and choose whether to show the photo.
@@ -20,6 +20,26 @@ npm start                              # http://localhost:3000
 ```
 
 **Try a sample card** works without an API key, so you can try the whole interface first.
+
+## Sports
+
+| | Table tennis | Pickleball | Padel |
+|---|---|---|---|
+| Scored unit | Games to 11 (win by 2) | Games to 11, 15 or 21 (win by 2) | Sets of games (6-4, 7-5, 7-6 with tiebreak) |
+| Validation | Flags e.g. 11-10 | Flags e.g. 11-10, uses the "Games to" setting | Flags e.g. 7-3; accepts a 10-point match tiebreak |
+| Extras | | "Games to" field | Tiebreak box per set, shown as 7-6(5) |
+
+- **Auto-detect by default.** Claude identifies the sport from headings, logos, league names and the shape of the scores, and returns a confidence level. When it isn't sure (for example, a bare grid of 11-point games), the review screen asks "Is this pickleball?" with one-tap answers.
+- **Optional picker.** The upload screen has *Auto-detect · Table tennis · Padel · Pickleball* chips. A chosen sport is sent to Claude as a hint, and the choice is remembered on the device. "Try a sample card" shows the chosen sport's demo.
+- **Review.** The sport can be changed at any time. Table headings, tiebreak boxes, validation, export columns and default hashtags all follow it. Scores that break the sport's rules get a red outline and a line in "Double-check these".
+- **Social card.** Each sport has its own faint court drawing (table, padel court with glass walls, pickleball court with the kitchen), its name in the top line, "SET BY SET" chips for padel, and doubles pairs on two lines.
+- Cards saved before multi-sport support open as table tennis.
+
+| Padel | Pickleball |
+|---|---|
+| ![Padel social card](docs/social-padel.png) | ![Pickleball social card](docs/social-pickleball.png) |
+
+The rules live in `public/js/sports.js` and are shared by the browser, the exports and the server.
 
 ## Public share links
 
@@ -72,12 +92,13 @@ visitors ─────────────── GET /s/<id> ────�
 | `public/js/social.js` | Canvas renderer for the Instagram card (5 themes, 3 sizes, auto-fit) |
 | `public/js/exporters.js` | PDF / Word / CSV / TXT / MD / JSON |
 | `public/js/model.js` | Data normalisation, totals recalculation, formatting helpers |
+| `public/js/sports.js` | Per-sport labels, scoring rules, validation and formatting |
 | `public/js/store.js` | IndexedDB history |
 
 ### The extraction contract
 
 Claude is asked for JSON that must match a schema, enforced by structured outputs (`output_config.format`). The schema covers:
-title, competition, date, venue, format (singles/doubles/team), home and away teams, the overall score, a list of
+the sport and how confident Claude is about it, the pickleball game target, title, competition, date, venue, format (singles/doubles/team), home and away teams, the overall score, a list of
 matches (players, every game's points, games won, winner), notes, and **`uncertain_fields`**. That last field lists values
 the model couldn't read clearly. The UI shows them in a "Double-check these" box, so nothing the model guessed reaches a PDF unnoticed.
 

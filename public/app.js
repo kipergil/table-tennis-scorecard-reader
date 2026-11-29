@@ -1,7 +1,8 @@
 import { normalize, recalc, emptyMatch, displayTitle, metaLine, sides, slug } from "./js/model.js";
 import { exportAs, toPdf, toText, download, loadImage } from "./js/exporters.js";
 import { renderSocial, ensureFonts, THEMES } from "./js/social.js";
-import { SAMPLE, drawSamplePhoto } from "./js/sample.js";
+import { SAMPLES, drawSamplePhoto } from "./js/sample.js";
+import { SPORTS, sportOf, scorecardProblems } from "./js/sports.js";
 import { listCards, getCard, saveCard, deleteCard, clearCards } from "./js/store.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -13,7 +14,31 @@ const state = {
   tab: "digital",
 };
 
-const defaultSocial = () => ({ size: "post", theme: "midnight", title: "", message: "", footer: "#tabletennis #pingpong", showPhoto: true, showGames: true });
+const defaultSocial = (sport = "table_tennis") => ({ size: "post", theme: "midnight", title: "", message: "", footer: SPORTS[sport].hashtags, showPhoto: true, showGames: true });
+
+/* ---------------- sport picker (upload screen) ---------------- */
+
+const SPORT_PREF_KEY = "rallysheet.sport";
+function getSportPref() {
+  try {
+    const v = localStorage.getItem(SPORT_PREF_KEY);
+    return v === "auto" || SPORTS[v] ? v : "auto";
+  } catch {
+    return "auto";
+  }
+}
+function setSportPref(v) {
+  try { localStorage.setItem(SPORT_PREF_KEY, v); } catch { /* private mode */ }
+  renderSportPicker();
+}
+function renderSportPicker() {
+  const pref = getSportPref();
+  $$("[data-sport-pick]").forEach((b) => {
+    const on = b.dataset.sportPick === pref;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-checked", on);
+  });
+}
 
 /* ---------------- views & routing ---------------- */
 
@@ -87,7 +112,14 @@ async function handleFile(file) {
   }
   $("#procImg").src = image;
   show("Processing");
-  const statuses = ["Finding players, games and points.", "Reading handwriting…", "Checking the totals…", "Almost there…"];
+  const pref = getSportPref();
+  $("#procTitle").textContent = pref === "auto" ? "Reading your scorecard…" : `Reading your ${SPORTS[pref].label.toLowerCase()} scorecard…`;
+  const statuses = [
+    pref === "auto" ? "Working out the sport, players and scores." : "Finding players and scores.",
+    "Reading handwriting…",
+    "Checking the totals…",
+    "Almost there…",
+  ];
   let i = 0;
   $("#procStatus").textContent = statuses[0];
   const ticker = setInterval(() => ($("#procStatus").textContent = statuses[Math.min(++i, statuses.length - 1)]), 3500);
@@ -95,7 +127,7 @@ async function handleFile(file) {
     const res = await fetch("api/extract", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ image, media_type: "image/jpeg" }),
+      body: JSON.stringify({ image, media_type: "image/jpeg", sport: getSportPref() }),
     });
     let body = {};
     try { body = await res.json(); } catch { /* non-JSON */ }
@@ -121,7 +153,7 @@ async function createCard(image, data) {
     image,
     thumb: imageToJpeg(img, 480, 0.75),
     data,
-    social: defaultSocial(),
+    social: defaultSocial(data.sport),
   };
   await saveCard(card);
   updateHistoryCount();
@@ -130,7 +162,8 @@ async function createCard(image, data) {
 
 async function openCard(card) {
   state.card = card;
-  card.social = { ...defaultSocial(), ...card.social };
+  card.data = normalize(card.data); // fills in fields added later (e.g. sport) for older saved cards
+  card.social = { ...defaultSocial(card.data.sport), ...card.social };
   state.photoImg = await loadImage(card.image);
   $("#wsImg").src = card.image;
   $("#zoomImg").src = card.image;
@@ -217,7 +250,7 @@ async function markShared(share) {
 function renderHeader() {
   const d = state.card.data;
   $("#wsTitle").textContent = displayTitle(d);
-  $("#wsEyebrow").textContent = metaLine(d) || "Scorecard";
+  $("#wsEyebrow").textContent = [sportOf(d).label, metaLine(d)].filter(Boolean).join(" · ");
 }
 
 function renderEditor() {
@@ -226,29 +259,69 @@ function renderEditor() {
     const v = d[el.dataset.bind];
     el.value = v === null || v === undefined ? "" : v;
   });
+  $("#fPointsTo").hidden = d.sport !== "pickleball";
   renderMatches();
   renderHeader();
-  const flags = d.uncertain_fields;
-  $("#flags").hidden = !flags.length;
+  renderFlags();
+}
+
+// "Double-check these": hard-to-read values from the AI plus scores that break the sport's rules.
+function renderFlags() {
+  const d = state.card.data;
+  const items = [...d.uncertain_fields, ...scorecardProblems(d).map((p) => p.text)];
+  $("#flags").hidden = !items.length;
   $("#flagList").innerHTML = "";
-  flags.forEach((f) => $("#flagList").appendChild(Object.assign(document.createElement("li"), { textContent: f })));
+  items.forEach((f) => $("#flagList").appendChild(Object.assign(document.createElement("li"), { textContent: f })));
+
+  const check = $("#sportCheck");
+  check.hidden = d.sport_confidence !== "low";
+  if (!check.hidden) {
+    $("#sportCheckText").textContent = `Is this ${sportOf(d).label.toLowerCase()}? The sheet could fit more than one sport.`;
+    $$("#sportCheck [data-sport-confirm]").forEach((b) => b.classList.toggle("active", b.dataset.sportConfirm === d.sport));
+  }
+}
+
+function setSport(sport) {
+  const d = state.card.data;
+  const prev = d.sport;
+  d.sport = sport;
+  d.sport_confidence = "high"; // the user has confirmed it
+  if (sport !== "pickleball") d.points_to = 0;
+  if (sport !== "padel") d.matches.forEach((m) => m.games.forEach((g) => (g.tiebreak = null)));
+  // Swap default hashtags, but keep anything the user typed themselves.
+  if (state.card.social.footer === SPORTS[prev]?.hashtags) state.card.social.footer = SPORTS[sport].hashtags;
+  recalc(d);
+  renderEditor();
+  syncSocialControls();
+  persist();
+  if (state.tab === "social") drawSocial();
 }
 
 function renderMatches() {
   const d = state.card.data;
-  const cols = Math.max(5, ...d.matches.map((m) => m.games.length));
+  const sport = sportOf(d);
+  const padel = sport.id === "padel";
+  const cols = Math.max(sport.defaultUnits, ...d.matches.map((m) => m.games.length));
+  const problems = new Map(scorecardProblems(d).map((p) => [`${p.match}:${p.unit}`, p.text]));
   const table = $("#matchTable");
-  const head = `<thead><tr><th>Set</th><th>Home</th><th>Away</th>${Array.from({ length: cols }, (_, i) => `<th class="pts">G${i + 1}</th>`).join("")}<th>Result</th><th></th></tr></thead>`;
+  table.classList.toggle("is-padel", padel);
+  const head = `<thead><tr><th>Match</th><th>Home</th><th>Away</th>${Array.from({ length: cols }, (_, i) => `<th class="pts">${sport.abbr}${i + 1}</th>`).join("")}<th>${sport.units}</th><th></th></tr></thead>`;
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const rows = d.matches
     .map((m, i) => {
       const games = Array.from({ length: cols }, (_, g) => {
         const gm = m.games[g] || {};
-        return `<td class="pts"><div class="pair"><input data-m="${i}" data-g="${g}" data-s="home" value="${gm.home ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} game ${g + 1} home"><input data-m="${i}" data-g="${g}" data-s="away" value="${gm.away ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} game ${g + 1} away"></div></td>`;
+        const unit = `${sport.unit.toLowerCase()} ${g + 1}`;
+        const problem = problems.get(`${i}:${g}`);
+        // Padel: a small third box for the tiebreak loser's points, written 7-6(5).
+        const tb = padel
+          ? `<input class="tb" data-m="${i}" data-g="${g}" data-s="tiebreak" value="${gm.tiebreak ?? ""}" inputmode="numeric" placeholder="tb" title="Tiebreak points of the side that lost the tiebreak" aria-label="Match ${i + 1} ${unit} tiebreak">`
+          : "";
+        return `<td class="pts"><div class="pair${problem ? " invalid" : ""}"${problem ? ` title="${esc(problem)}"` : ""}><input data-m="${i}" data-g="${g}" data-s="home" value="${gm.home ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} ${unit} home"><input data-m="${i}" data-g="${g}" data-s="away" value="${gm.away ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} ${unit} away">${tb}</div></td>`;
       }).join("");
       const res = m.home_games_won !== null || m.away_games_won !== null ? `${m.home_games_won ?? "?"}–${m.away_games_won ?? "?"}` : "–";
       return `<tr class="${m.winner ? `win-${m.winner}` : ""}">
-        <td class="lbl"><input data-m="${i}" data-k="label" value="${esc(m.label)}" placeholder="${i + 1}" aria-label="Set label"></td>
+        <td class="lbl"><input data-m="${i}" data-k="label" value="${esc(m.label)}" placeholder="${i + 1}" aria-label="Match label"></td>
         <td class="home-name"><input data-m="${i}" data-k="home_player" value="${esc(m.home_player)}" aria-label="Home player"></td>
         <td class="away-name"><input data-m="${i}" data-k="away_player" value="${esc(m.away_player)}" aria-label="Away player"></td>
         ${games}
@@ -265,17 +338,25 @@ function onEditorInput(e) {
   const d = state.card.data;
   if (el.dataset.bind) {
     const k = el.dataset.bind;
-    d[k] = k.endsWith("_score") ? (el.value === "" || isNaN(+el.value) ? null : +el.value) : el.value;
+    if (k === "sport") return setSport(el.value);
+    if (k === "points_to") {
+      d.points_to = +el.value || 0;
+      renderMatches();
+      renderFlags();
+    } else {
+      d[k] = k.endsWith("_score") ? (el.value === "" || isNaN(+el.value) ? null : +el.value) : el.value;
+    }
     renderHeader();
   } else if (el.dataset.m !== undefined) {
     const m = d.matches[+el.dataset.m];
     if (el.dataset.k) m[el.dataset.k] = el.value;
     else {
       const g = +el.dataset.g;
-      while (m.games.length <= g) m.games.push({ home: null, away: null });
+      while (m.games.length <= g) m.games.push({ home: null, away: null, tiebreak: null });
       m.games[g][el.dataset.s] = el.value === "" || isNaN(+el.value) ? null : +el.value;
-      // Trim trailing empty games so exports stay clean.
-      while (m.games.length && m.games.at(-1).home === null && m.games.at(-1).away === null) m.games.pop();
+      // Trim trailing empty games/sets so exports stay clean.
+      const empty = (x) => x.home === null && x.away === null && (x.tiebreak ?? null) === null;
+      while (m.games.length && empty(m.games.at(-1))) m.games.pop();
     }
   } else return;
   persist();
@@ -355,10 +436,11 @@ async function renderHistory() {
     const tile = document.createElement("div");
     tile.className = "tile";
     tile.tabIndex = 0;
-    tile.innerHTML = `<img alt="" loading="lazy"><span class="score"></span>${c.share ? '<span class="shared-badge">Public link</span>' : ""}<button class="icon-btn del" title="Delete" aria-label="Delete">×</button><div class="meta"><b></b><span></span></div>`;
+    tile.innerHTML = `<img alt="" loading="lazy"><span class="score"></span><span class="sport-badge"></span>${c.share ? '<span class="shared-badge">Public link</span>' : ""}<button class="icon-btn del" title="Delete" aria-label="Delete">×</button><div class="meta"><b></b><span></span></div>`;
     $("img", tile).src = c.thumb;
     $(".score", tile).textContent = `${s.homeScore ?? "–"}–${s.awayScore ?? "–"}`;
     $("b", tile).textContent = displayTitle(d);
+    $(".sport-badge", tile).textContent = sportOf(d).label;
     $(".meta span", tile).textContent = metaLine(d) || new Date(c.created).toLocaleDateString();
     tile.addEventListener("click", (e) => {
       if (e.target.closest(".del")) return;
@@ -381,7 +463,11 @@ async function renderHistory() {
 const actions = {
   home: () => { location.hash = ""; show("Upload"); },
   history: () => { location.hash = "#/history"; },
-  sample: async () => createCard(drawSamplePhoto(), normalize(structuredClone(SAMPLE))),
+  sample: async () => {
+    const pref = getSportPref();
+    const sample = SAMPLES[pref === "auto" ? "table_tennis" : pref];
+    return createCard(drawSamplePhoto(sample), normalize(structuredClone(sample)));
+  },
   zoom: () => $("#zoomDialog").showModal(),
   recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast("Totals recalculated from game points"); },
   addMatch: () => { state.card.data.matches.push(emptyMatch()); renderMatches(); persist(); },
@@ -491,6 +577,10 @@ document.addEventListener("click", async (e) => {
     persist();
     return;
   }
+  const pick = e.target.closest("[data-sport-pick]");
+  if (pick) return setSportPref(pick.dataset.sportPick);
+  const confirmBtn = e.target.closest("[data-sport-confirm]");
+  if (confirmBtn) return setSport(confirmBtn.dataset.sportConfirm);
   const tab = e.target.closest(".tab");
   if (tab) return setTab(tab.dataset.tab);
   const seg = e.target.closest(".seg-btn");
@@ -514,6 +604,7 @@ $("#panelDigital").addEventListener("change", (e) => {
     const single = { ...state.card.data, matches: [m] };
     recalc(single);
     renderMatches();
+    renderFlags();
   }
 });
 
@@ -554,5 +645,6 @@ window.addEventListener("paste", (e) => {
   if (item) handleFile(item.getAsFile());
 });
 
+renderSportPicker();
 updateHistoryCount();
 route();

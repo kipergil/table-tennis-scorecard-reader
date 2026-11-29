@@ -1,5 +1,9 @@
 // Document exports: plain text, Markdown, CSV, JSON, Word (.doc) and PDF.
-import { displayTitle, gameString, metaLine, resultString, sides, slug } from "./model.js";
+import { displayTitle, gameString as rawGameString, metaLine, resultString, sides, slug } from "./model.js";
+import { formatUnit, sportOf } from "./sports.js";
+
+// Game/set scores formatted for the card's sport (padel tiebreaks as 7-6(5)).
+const scoresOf = (d, m) => rawGameString(m, "-", sportOf(d).id);
 
 export function download(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -15,14 +19,14 @@ const winnerName = (m) => (m.winner === "home" ? m.home_player : m.winner === "a
 export function toText(d) {
   const s = sides(d);
   const lines = [displayTitle(d).toUpperCase()];
-  const meta = metaLine(d);
+  const meta = [sportOf(d).label, metaLine(d)].filter(Boolean).join(" · ");
   if (meta) lines.push(meta);
   lines.push("", `${s.home}  ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"}  ${s.away}`, "");
   d.matches.forEach((m, i) => {
     const label = m.label || `Match ${i + 1}`;
     lines.push(`${label}: ${m.home_player || "?"} v ${m.away_player || "?"}   ${resultString(m)}`.trimEnd());
-    const g = gameString(m);
-    if (g) lines.push(`    Games: ${g}`);
+    const g = scoresOf(d, m);
+    if (g) lines.push(`    ${sportOf(d).units}: ${g}`);
   });
   if (d.notes) lines.push("", `Notes: ${d.notes}`);
   return lines.join("\n");
@@ -33,12 +37,12 @@ const mdCell = (v) => String(v ?? "").replace(/\|/g, "\\|");
 export function toMarkdown(d) {
   const s = sides(d);
   const out = [`# ${mdCell(displayTitle(d))}`];
-  const meta = metaLine(d);
+  const meta = [sportOf(d).label, metaLine(d)].filter(Boolean).join(" · ");
   if (meta) out.push(`_${meta}_`);
   out.push("", `**${mdCell(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"} ${mdCell(s.away)}**`, "");
-  out.push("| # | Home | Away | Games | Result | Winner |", "|---|---|---|---|---|---|");
+  out.push(`| # | Home | Away | ${sportOf(d).units} | Result | Winner |`, "|---|---|---|---|---|---|");
   d.matches.forEach((m, i) => {
-    out.push(`| ${mdCell(m.label || i + 1)} | ${mdCell(m.home_player)} | ${mdCell(m.away_player)} | ${gameString(m)} | ${resultString(m)} | ${mdCell(winnerName(m))} |`);
+    out.push(`| ${mdCell(m.label || i + 1)} | ${mdCell(m.home_player)} | ${mdCell(m.away_player)} | ${scoresOf(d, m)} | ${resultString(m)} | ${mdCell(winnerName(m))} |`);
   });
   if (d.notes) out.push("", `**Notes:** ${mdCell(d.notes)}`);
   return out.join("\n") + "\n";
@@ -50,14 +54,21 @@ const csvCell = (v) => {
 };
 
 export function toCsv(d) {
+  const sp = sportOf(d);
   const maxGames = Math.max(0, ...d.matches.map((m) => m.games.length));
   const head = ["Match", "Home player", "Away player"];
-  for (let i = 1; i <= maxGames; i++) head.push(`G${i} home`, `G${i} away`);
-  head.push("Home games", "Away games", "Winner");
+  for (let i = 1; i <= maxGames; i++) {
+    head.push(`${sp.abbr}${i} home`, `${sp.abbr}${i} away`);
+    if (sp.id === "padel") head.push(`${sp.abbr}${i} tiebreak`);
+  }
+  head.push(`Home ${sp.units.toLowerCase()}`, `Away ${sp.units.toLowerCase()}`, "Winner");
   const rows = [head];
   d.matches.forEach((m, i) => {
     const r = [m.label || i + 1, m.home_player, m.away_player];
-    for (let g = 0; g < maxGames; g++) r.push(m.games[g]?.home ?? "", m.games[g]?.away ?? "");
+    for (let g = 0; g < maxGames; g++) {
+      r.push(m.games[g]?.home ?? "", m.games[g]?.away ?? "");
+      if (sp.id === "padel") r.push(m.games[g]?.tiebreak ?? "");
+    }
     r.push(m.home_games_won ?? "", m.away_games_won ?? "", winnerName(m));
     rows.push(r);
   });
@@ -69,14 +80,14 @@ const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 export function toDocHtml(d) {
   const s = sides(d);
   const rows = d.matches
-    .map((m, i) => `<tr><td>${esc(m.label || i + 1)}</td><td${m.winner === "home" ? ' class="w"' : ""}>${esc(m.home_player)}</td><td${m.winner === "away" ? ' class="w"' : ""}>${esc(m.away_player)}</td><td>${esc(gameString(m))}</td><td class="c">${esc(resultString(m))}</td></tr>`)
+    .map((m, i) => `<tr><td>${esc(m.label || i + 1)}</td><td${m.winner === "home" ? ' class="w"' : ""}>${esc(m.home_player)}</td><td${m.winner === "away" ? ' class="w"' : ""}>${esc(m.away_player)}</td><td>${esc(scoresOf(d, m))}</td><td class="c">${esc(resultString(m))}</td></tr>`)
     .join("");
   return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(displayTitle(d))}</title>
 <style>body{font-family:Calibri,Arial,sans-serif;color:#111}h1{font-size:22pt;margin:0}p.meta{color:#555;margin:4pt 0 12pt}p.score{font-size:16pt;font-weight:bold}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5pt 7pt;font-size:10.5pt}th{background:#0b1a2e;color:#fff;text-align:left}td.c{text-align:center}td.w{font-weight:bold}</style></head>
-<body><h1>${esc(displayTitle(d))}</h1><p class="meta">${esc(metaLine(d))}</p>
+<body><h1>${esc(displayTitle(d))}</h1><p class="meta">${esc([sportOf(d).label, metaLine(d)].filter(Boolean).join(" · "))}</p>
 <p class="score">${esc(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"} ${esc(s.away)}</p>
-<table><tr><th>#</th><th>Home</th><th>Away</th><th>Games</th><th>Result</th></tr>${rows}</table>
+<table><tr><th>#</th><th>Home</th><th>Away</th><th>${sportOf(d).units}</th><th>Result</th></tr>${rows}</table>
 ${d.notes ? `<p><b>Notes:</b> ${esc(d.notes)}</p>` : ""}</body></html>`;
 }
 
@@ -99,7 +110,7 @@ export async function toPdf(d, photoDataUrl) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10.5);
   doc.setTextColor(180, 196, 220);
-  doc.text(metaLine(d) || " ", M, 96);
+  doc.text([sportOf(d).label, metaLine(d)].filter(Boolean).join("  ·  "), M, 96);
 
   doc.setTextColor(20, 20, 20);
   doc.setFont("helvetica", "bold");
@@ -112,13 +123,13 @@ export async function toPdf(d, photoDataUrl) {
 
   const maxGames = Math.max(0, ...d.matches.map((m) => m.games.length));
   const head = ["#", "Home", "Away"];
-  for (let i = 1; i <= maxGames; i++) head.push(`G${i}`);
+  for (let i = 1; i <= maxGames; i++) head.push(`${sportOf(d).abbr}${i}`);
   head.push("Result");
   const body = d.matches.map((m, i) => {
     const r = [m.label || String(i + 1), m.home_player, m.away_player];
     for (let g = 0; g < maxGames; g++) {
       const gm = m.games[g];
-      r.push(gm && (gm.home !== null || gm.away !== null) ? `${gm.home ?? "?"}-${gm.away ?? "?"}` : "");
+      r.push(formatUnit(sportOf(d).id, gm));
     }
     r.push(resultString(m));
     return r;
