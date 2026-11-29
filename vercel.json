@@ -5,14 +5,37 @@
   "outputDirectory": "public",
   "redirects": [
     {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "table-tennis-scorecard-reader-lyart.vercel.app" }],
-      "destination": "https://table-tennis-scorecard-reader.vercel.app/:path*",
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "table-tennis-scorecard-reader-lyart.vercel.app"
+        }
+      ],
+      "destination": "https://table-tennis-scorecard-reader.vercel.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path+",
+      "has": [
+        {
+          "type": "host",
+          "value": "table-tennis-scorecard-reader-lyart.vercel.app"
+        }
+      ],
+      "destination": "https://table-tennis-scorecard-reader.vercel.app/:path+",
       "permanent": true
     }
   ],
-  "rewrites": [{ "source": "/s/:id", "destination": "/api/s/:id" }],
+  "rewrites": [
+    {
+      "source": "/s/:id",
+      "destination": "/api/s/:id"
+    }
+  ],
   "functions": {
-    "api/extract.js": { "maxDuration": 60 }
+    "api/extract.js": {
+      "maxDuration": 60
+    }
   }
 }
