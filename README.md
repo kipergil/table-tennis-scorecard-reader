@@ -1,0 +1,1 @@
+# table-tennis-scorecard-reader
