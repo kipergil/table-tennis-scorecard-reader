@@ -79,9 +79,15 @@
           <p class="eyebrow" id="wsEyebrow">Scorecard</p>
           <h2 id="wsTitle">Untitled match</h2>
         </div>
-        <div class="tabs" role="tablist">
-          <button role="tab" class="tab active" data-tab="digital" aria-selected="true">Digital copy</button>
-          <button role="tab" class="tab" data-tab="social" aria-selected="false">Social post</button>
+        <div class="row-gap">
+          <div class="tabs" role="tablist">
+            <button role="tab" class="tab active" data-tab="digital" aria-selected="true">Digital copy</button>
+            <button role="tab" class="tab" data-tab="social" aria-selected="false">Social post</button>
+          </div>
+          <button class="btn share-btn" data-action="openShare" id="shareLinkBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span>Share link</span>
+          </button>
         </div>
       </div>
 
@@ -191,6 +197,35 @@
       <p class="empty" id="galleryEmpty">Nothing here yet. Upload a scorecard to get started.</p>
     </section>
   </main>
+
+  <dialog id="shareDialog" class="share-dialog" aria-labelledby="shareDialogTitle">
+    <form method="dialog" class="sd-close"><button class="icon-btn" aria-label="Close">×</button></form>
+    <h3 id="shareDialogTitle">Public link</h3>
+
+    <div id="sdIntro">
+      <p class="muted">Create a link anyone can open, with no account needed. It shows the result, your social image, the match table and the original photo, and it previews nicely in WhatsApp, iMessage and Facebook.</p>
+      <p class="sd-note">Only people with the link can see it. You can update or remove it at any time from this device.</p>
+      <button class="btn" data-action="createShare" id="sdCreate">Create public link</button>
+    </div>
+
+    <div id="sdLinked" hidden>
+      <div class="sd-url">
+        <input id="sdUrl" readonly aria-label="Share link" />
+        <button class="btn btn-small" data-action="copyShareLink">Copy</button>
+      </div>
+      <div class="row-gap">
+        <a class="btn btn-ghost btn-small" id="sdOpen" target="_blank" rel="noopener">Open page</a>
+        <button class="btn btn-ghost btn-small" data-action="nativeShareLink" id="sdNative" hidden>Share…</button>
+        <a class="btn btn-ghost btn-small" id="sdWhatsApp" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <div class="sd-stale" id="sdStale" hidden>
+        <span>You've made changes since sharing.</span>
+        <button class="btn btn-small" data-action="updateShare">Update link</button>
+      </div>
+      <p class="sd-meta muted" id="sdMeta"></p>
+      <button class="link danger" data-action="deleteShare">Stop sharing</button>
+    </div>
+  </dialog>
 
   <dialog id="zoomDialog"><img id="zoomImg" alt="Scorecard full size" /><form method="dialog"><button class="btn btn-small">Close</button></form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

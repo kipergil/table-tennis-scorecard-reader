@@ -1,4 +1,6 @@
 {
   "outputDirectory": "public",
-  "buildCommand": ""
+  "buildCommand": "",
+  "rewrites": [{ "source": "/s/:id", "destination": "/api/s/:id" }],
+  "functions": { "api/**/*.js": { "includeFiles": "public/js/model.js" } }
 }

@@ -43,6 +43,9 @@ window.addEventListener("hashchange", route);
 let toastTimer;
 function toast(msg, isError = false) {
   const t = $("#toast");
+  // An open modal dialog sits in the top layer, so the toast must live inside it to be visible.
+  const host = $("dialog[open]") || document.body;
+  if (t.parentElement !== host) host.appendChild(t);
   t.textContent = msg;
   t.classList.toggle("error", isError);
   t.classList.add("show");
@@ -134,6 +137,7 @@ async function openCard(card) {
   if (location.hash !== `#/card/${card.id}`) history.replaceState(null, "", `#/card/${card.id}`);
   renderEditor();
   syncSocialControls();
+  renderShareState();
   setTab(state.tab);
   show("Workspace");
 }
@@ -144,6 +148,68 @@ function persist() {
   state.card.updated = Date.now();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => saveCard(state.card), 400);
+  renderShareState();
+}
+
+/* ---------------- public share links ---------------- */
+
+function shareIsStale(card) {
+  return card.share && card.updated > card.share.syncedAt;
+}
+
+function renderShareState() {
+  const card = state.card;
+  if (!card) return;
+  const btn = $("#shareLinkBtn");
+  btn.classList.toggle("is-shared", !!card.share);
+  $("span", btn).textContent = card.share ? (shareIsStale(card) ? "Update link" : "Shared") : "Share link";
+  $("#sdIntro").hidden = !!card.share;
+  $("#sdLinked").hidden = !card.share;
+  if (card.share) {
+    const url = card.share.url;
+    $("#sdUrl").value = url;
+    $("#sdOpen").href = url;
+    $("#sdWhatsApp").href = `https://wa.me/?text=${encodeURIComponent(`${displayTitle(card.data)} ${url}`)}`;
+    $("#sdNative").hidden = !navigator.share;
+    $("#sdStale").hidden = !shareIsStale(card);
+    $("#sdMeta").textContent = `Last updated ${new Date(card.share.syncedAt).toLocaleString()}`;
+  }
+}
+
+// Square JPEG used as the link preview image (og:image).
+async function renderOgImage() {
+  await ensureFonts();
+  const c = document.createElement("canvas");
+  renderSocial(c, state.card.data, { ...state.card.social, size: "square", photo: state.photoImg });
+  return c.toDataURL("image/jpeg", 0.9);
+}
+
+async function shareRequest(method, path, body, token) {
+  const res = await fetch(path, {
+    method,
+    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let out = {};
+  try { out = await res.json(); } catch { /* non-JSON */ }
+  if (!res.ok) {
+    const err = new Error(res.status === 404 && !out.error ? "Sharing needs the RallySheet server (npm start)." : out.error || `Request failed (${res.status}).`);
+    err.status = res.status;
+    throw err;
+  }
+  return out;
+}
+
+async function withBusy(btn, fn) {
+  const label = btn?.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = "Working…"; }
+  try { return await fn(); } finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
+}
+
+async function markShared(share) {
+  state.card.share = share;
+  await saveCard(state.card);
+  renderShareState();
 }
 
 /* ---------------- editor ---------------- */
@@ -289,7 +355,7 @@ async function renderHistory() {
     const tile = document.createElement("div");
     tile.className = "tile";
     tile.tabIndex = 0;
-    tile.innerHTML = `<img alt="" loading="lazy"><span class="score"></span><button class="icon-btn del" title="Delete" aria-label="Delete">×</button><div class="meta"><b></b><span></span></div>`;
+    tile.innerHTML = `<img alt="" loading="lazy"><span class="score"></span>${c.share ? '<span class="shared-badge">Public link</span>' : ""}<button class="icon-btn del" title="Delete" aria-label="Delete">×</button><div class="meta"><b></b><span></span></div>`;
     $("img", tile).src = c.thumb;
     $(".score", tile).textContent = `${s.homeScore ?? "–"}–${s.awayScore ?? "–"}`;
     $("b", tile).textContent = displayTitle(d);
@@ -319,6 +385,53 @@ const actions = {
   zoom: () => $("#zoomDialog").showModal(),
   recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast("Totals recalculated from game points"); },
   addMatch: () => { state.card.data.matches.push(emptyMatch()); renderMatches(); persist(); },
+  openShare: () => { renderShareState(); $("#shareDialog").showModal(); },
+  createShare: () =>
+    withBusy($("#sdCreate"), async () => {
+      const card = state.card;
+      const out = await shareRequest("POST", "api/share", { data: card.data, social: card.social, photo: card.image, og: await renderOgImage() });
+      await markShared({ id: out.id, token: out.token, url: out.url, syncedAt: Date.now() });
+      toast("Public link created");
+    }),
+  updateShare: (btn) =>
+    withBusy(btn, async () => {
+      const card = state.card;
+      try {
+        const out = await shareRequest("PUT", `api/share/${card.share.id}`, { data: card.data, social: card.social, og: await renderOgImage() }, card.share.token);
+        await markShared({ ...card.share, url: out.url, syncedAt: Date.now() });
+        toast("Link updated");
+      } catch (err) {
+        if (err.status === 404) { await markShared(undefined); throw new Error("That link no longer exists. Create a new one."); }
+        throw err;
+      }
+    }),
+  copyShareLink: async () => {
+    try {
+      await navigator.clipboard.writeText(state.card.share.url);
+      toast("Link copied");
+    } catch {
+      $("#sdUrl").select();
+      toast("Press Ctrl+C to copy");
+    }
+  },
+  nativeShareLink: async () => {
+    try {
+      await navigator.share({ title: displayTitle(state.card.data), url: state.card.share.url });
+    } catch (e) {
+      if (e.name !== "AbortError") toast("Sharing failed", true);
+    }
+  },
+  deleteShare: async () => {
+    if (!confirm("Stop sharing? The link will stop working for everyone.")) return;
+    const card = state.card;
+    try {
+      await shareRequest("DELETE", `api/share/${card.share.id}`, null, card.share.token);
+    } catch (err) {
+      if (err.status !== 404) throw err;
+    }
+    await markShared(undefined);
+    toast("Link removed");
+  },
   copyText: async () => {
     try {
       await navigator.clipboard.writeText(toText(state.card.data));
@@ -358,7 +471,7 @@ document.addEventListener("click", async (e) => {
   const a = e.target.closest("[data-action]");
   if (a) {
     e.preventDefault();
-    try { await actions[a.dataset.action]?.(); } catch (err) { console.error(err); toast(err.message || "Something went wrong", true); }
+    try { await actions[a.dataset.action]?.(a); } catch (err) { console.error(err); toast(err.message || "Something went wrong", true); }
     return;
   }
   const exp = e.target.closest("[data-export]");

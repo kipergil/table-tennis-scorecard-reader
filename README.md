@@ -5,7 +5,7 @@ Upload a photo of a table tennis scorecard. RallySheet reads it with Claude's vi
 1. **A digital copy** you can check and edit, then export as **PDF, Word (.doc), CSV, plain text, Markdown or JSON**.
 2. **A result image ready for social media** (Instagram post 4:5, square 1:1 or story 9:16, all 1080px wide). You can change the headline, message, hashtags and theme, and choose whether to show the photo.
 
-It handles uploads the way imgur does: drag and drop, paste with Ctrl+V, or use the phone camera. Every scorecard is saved on your device with its own link (`#/card/<id>`).
+It handles uploads the way imgur does: drag and drop, paste with Ctrl+V, or use the phone camera. Every scorecard is saved on your device, and you can turn any of them into a **public share link** (`/s/<id>`) that anyone can open.
 
 | Digital copy | Social post |
 |---|---|
@@ -21,6 +21,25 @@ npm start                              # http://localhost:3000
 
 **Try a sample card** works without an API key, so you can try the whole interface first.
 
+## Public share links
+
+Click **Share link** on any scorecard to create an unlisted public page at `/s/<id>`. The page shows:
+
+- the result, your message, the full match table and notes
+- the social image, which visitors can view and download in post, square or story size
+- the original photo
+- PDF, CSV, text and Word downloads
+
+![Public share page](docs/share-page.png)
+
+The page is rendered on the server with Open Graph tags, so WhatsApp, iMessage, Facebook and X show a preview image (a square version of your social card), the title and the score.
+
+- **Unlisted, not searchable.** Each id is 10 random characters, and pages send `noindex`.
+- **Owner-only edits.** Creating a link returns a secret token. It is kept in the browser's IndexedDB, and the server stores only its SHA-256 hash. The token is needed to **update** the link after edits (the button changes to "Update link" when you've made changes) or to **stop sharing**, which deletes everything stored for that link.
+- **Storage.** The local server saves shares to `./data/shares` (change with `SHARE_DIR`). On Vercel, create a Blob store (Storage → Blob) and connect it to the project, which sets `BLOB_READ_WRITE_TOKEN`. Without it, sharing returns a clear "not set up" error.
+- **Limits.** Server-side checks cap image and data size, only JPEG images are accepted, and all text is escaped on the share page. A simple per-IP rate limit applies (20 links and 30 extractions per hour). On serverless hosts it is counted per instance, so it only slows abuse down rather than stopping it.
+- Set `PUBLIC_URL` (for example `https://rallysheet.example.com`) if links should use a fixed domain instead of the request's host.
+
 ## How it works
 
 ```
@@ -33,14 +52,22 @@ pick / drop / paste / camera
 editable review table (+ "double-check" flags)
   → exports (jsPDF, CSV, .doc, .md, .txt, .json)
   → <canvas> social card → PNG download / Web Share
-history in IndexedDB (photo + data + social settings)
+history in IndexedDB (photo + data + social settings + share token)
+  → "Share link"  ──POST/PUT/DELETE /api/share──▶  lib/shares.js → lib/storage.js
+                                                  (filesystem or Vercel Blob)
+visitors ─────────────── GET /s/<id> ──────────▶  lib/sharePage.js (OG tags + page)
 ```
 
 | Path | Role |
 |---|---|
 | `lib/extract.js` | Claude call: system prompt, strict JSON schema, error mapping |
-| `server.js` | Local server with no extra dependencies: static files plus `/api/extract` |
-| `api/extract.js` | The same endpoint as a Vercel serverless function |
+| `lib/router.js` | All API and share-page routes, used by both the local server and Vercel |
+| `lib/shares.js` | Create, update and delete share links, validation, owner tokens |
+| `lib/storage.js` | Storage backends: local filesystem or Vercel Blob |
+| `lib/sharePage.js` | Server-rendered public page with Open Graph tags |
+| `server.js` | Local server with no extra dependencies |
+| `api/` | Thin Vercel function wrappers around `lib/router.js` |
+| `public/share.js` | Client code for the share page: live social image, downloads |
 | `public/app.js` | UI controller: upload, routing, editor, actions |
 | `public/js/social.js` | Canvas renderer for the Instagram card (5 themes, 3 sizes, auto-fit) |
 | `public/js/exporters.js` | PDF / Word / CSV / TXT / MD / JSON |
@@ -58,7 +85,7 @@ Model: `claude-opus-5-5` at `medium` effort, with server-side refusal fallback t
 
 ## Deploying
 
-- **Vercel**: import the repo and set `ANTHROPIC_API_KEY` in Project → Settings → Environment Variables. `vercel.json` serves `public/`, and `api/extract.js` becomes the function. The client compresses images to well under Vercel's 4.5 MB body limit.
+- **Vercel**: import the repo and set `ANTHROPIC_API_KEY` in Project → Settings → Environment Variables. To enable share links, also create a Blob store and connect it to the project. `vercel.json` serves `public/` and rewrites `/s/:id` to the share-page function. The client compresses images to well under Vercel's 4.5 MB body limit.
 - **Any Node host** (Render, Fly, Railway, a VPS): run `npm start` with `PORT` and `ANTHROPIC_API_KEY` set.
 
 ## Design notes and recommendations
@@ -73,8 +100,8 @@ These are the decisions behind the build, with suggestions for what to do next.
 6. **Store history on the device first.** IndexedDB gives the imgur-style gallery with no accounts and no storage costs.
 
 **Ideas for later:**
-- *Public share links* (a true imgur clone): store the image and JSON in object storage (S3/R2/Supabase) and serve `/s/<id>` with Open Graph tags so links preview nicely in WhatsApp and Facebook.
 - *League mode*: save the same team names over time and build season tables and player win rates from the uploaded sheets.
 - *Club branding*: let users upload a club logo and colours for the social card.
 - *Multi-page sheets*: accept several photos for one match.
-- *Rate limiting* on `/api/extract` before going public (for example Vercel KV or Upstash), so nobody can run up your API bill.
+- *Shared rate limiting* (for example Upstash Redis) before going public, so the limits hold across serverless instances and nobody can run up your API bill.
+- *Link expiry*: an optional "delete after 30 days" setting for share links.
