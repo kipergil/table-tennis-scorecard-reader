@@ -1,0 +1,189 @@
+// Document exports: plain text, Markdown, CSV, JSON, Word (.doc) and PDF.
+import { displayTitle, gameString, metaLine, resultString, sides, slug } from "./model.js";
+
+export function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+const winnerName = (m) => (m.winner === "home" ? m.home_player : m.winner === "away" ? m.away_player : "");
+
+export function toText(d) {
+  const s = sides(d);
+  const lines = [displayTitle(d).toUpperCase()];
+  const meta = metaLine(d);
+  if (meta) lines.push(meta);
+  lines.push("", `${s.home}  ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"}  ${s.away}`, "");
+  d.matches.forEach((m, i) => {
+    const label = m.label || `Match ${i + 1}`;
+    lines.push(`${label}: ${m.home_player || "?"} v ${m.away_player || "?"}   ${resultString(m)}`.trimEnd());
+    const g = gameString(m);
+    if (g) lines.push(`    Games: ${g}`);
+  });
+  if (d.notes) lines.push("", `Notes: ${d.notes}`);
+  return lines.join("\n");
+}
+
+const mdCell = (v) => String(v ?? "").replace(/\|/g, "\\|");
+
+export function toMarkdown(d) {
+  const s = sides(d);
+  const out = [`# ${mdCell(displayTitle(d))}`];
+  const meta = metaLine(d);
+  if (meta) out.push(`_${meta}_`);
+  out.push("", `**${mdCell(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"} ${mdCell(s.away)}**`, "");
+  out.push("| # | Home | Away | Games | Result | Winner |", "|---|---|---|---|---|---|");
+  d.matches.forEach((m, i) => {
+    out.push(`| ${mdCell(m.label || i + 1)} | ${mdCell(m.home_player)} | ${mdCell(m.away_player)} | ${gameString(m)} | ${resultString(m)} | ${mdCell(winnerName(m))} |`);
+  });
+  if (d.notes) out.push("", `**Notes:** ${mdCell(d.notes)}`);
+  return out.join("\n") + "\n";
+}
+
+const csvCell = (v) => {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+export function toCsv(d) {
+  const maxGames = Math.max(0, ...d.matches.map((m) => m.games.length));
+  const head = ["Match", "Home player", "Away player"];
+  for (let i = 1; i <= maxGames; i++) head.push(`G${i} home`, `G${i} away`);
+  head.push("Home games", "Away games", "Winner");
+  const rows = [head];
+  d.matches.forEach((m, i) => {
+    const r = [m.label || i + 1, m.home_player, m.away_player];
+    for (let g = 0; g < maxGames; g++) r.push(m.games[g]?.home ?? "", m.games[g]?.away ?? "");
+    r.push(m.home_games_won ?? "", m.away_games_won ?? "", winnerName(m));
+    rows.push(r);
+  });
+  return rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+}
+
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+export function toDocHtml(d) {
+  const s = sides(d);
+  const rows = d.matches
+    .map((m, i) => `<tr><td>${esc(m.label || i + 1)}</td><td${m.winner === "home" ? ' class="w"' : ""}>${esc(m.home_player)}</td><td${m.winner === "away" ? ' class="w"' : ""}>${esc(m.away_player)}</td><td>${esc(gameString(m))}</td><td class="c">${esc(resultString(m))}</td></tr>`)
+    .join("");
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(displayTitle(d))}</title>
+<style>body{font-family:Calibri,Arial,sans-serif;color:#111}h1{font-size:22pt;margin:0}p.meta{color:#555;margin:4pt 0 12pt}p.score{font-size:16pt;font-weight:bold}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5pt 7pt;font-size:10.5pt}th{background:#0b1a2e;color:#fff;text-align:left}td.c{text-align:center}td.w{font-weight:bold}</style></head>
+<body><h1>${esc(displayTitle(d))}</h1><p class="meta">${esc(metaLine(d))}</p>
+<p class="score">${esc(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"} ${esc(s.away)}</p>
+<table><tr><th>#</th><th>Home</th><th>Away</th><th>Games</th><th>Result</th></tr>${rows}</table>
+${d.notes ? `<p><b>Notes:</b> ${esc(d.notes)}</p>` : ""}</body></html>`;
+}
+
+export async function toPdf(d, photoDataUrl) {
+  const jsPDF = window.jspdf?.jsPDF;
+  if (!jsPDF) throw new Error("PDF library failed to load. Check your connection and retry.");
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const s = sides(d);
+  const M = 44;
+
+  doc.setFillColor(11, 26, 46);
+  doc.rect(0, 0, W, 118, "F");
+  doc.setFillColor(255, 122, 26);
+  doc.circle(W - M - 8, 40, 8, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.text(doc.splitTextToSize(displayTitle(d), W - M * 2 - 30).slice(0, 2), M, 52);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10.5);
+  doc.setTextColor(180, 196, 220);
+  doc.text(metaLine(d) || " ", M, 96);
+
+  doc.setTextColor(20, 20, 20);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(15);
+  doc.text(s.home, M, 156);
+  doc.text(s.away, W - M, 156, { align: "right" });
+  doc.setFontSize(30);
+  doc.setTextColor(255, 122, 26);
+  doc.text(`${s.homeScore ?? "-"}  –  ${s.awayScore ?? "-"}`, W / 2, 160, { align: "center" });
+
+  const maxGames = Math.max(0, ...d.matches.map((m) => m.games.length));
+  const head = ["#", "Home", "Away"];
+  for (let i = 1; i <= maxGames; i++) head.push(`G${i}`);
+  head.push("Result");
+  const body = d.matches.map((m, i) => {
+    const r = [m.label || String(i + 1), m.home_player, m.away_player];
+    for (let g = 0; g < maxGames; g++) {
+      const gm = m.games[g];
+      r.push(gm && (gm.home !== null || gm.away !== null) ? `${gm.home ?? "?"}-${gm.away ?? "?"}` : "");
+    }
+    r.push(resultString(m));
+    return r;
+  });
+  doc.autoTable({
+    startY: 184,
+    head: [head],
+    body,
+    margin: { left: M, right: M },
+    styles: { font: "helvetica", fontSize: 9.5, cellPadding: 5, lineColor: [220, 226, 235], lineWidth: 0.5 },
+    headStyles: { fillColor: [11, 26, 46], textColor: 255 },
+    alternateRowStyles: { fillColor: [245, 247, 251] },
+    columnStyles: { [head.length - 1]: { halign: "center", fontStyle: "bold" } },
+    didParseCell: (cell) => {
+      if (cell.section !== "body") return;
+      const m = d.matches[cell.row.index];
+      if ((cell.column.index === 1 && m.winner === "home") || (cell.column.index === 2 && m.winner === "away")) {
+        cell.cell.styles.fontStyle = "bold";
+      }
+    },
+  });
+  let y = doc.lastAutoTable.finalY + 22;
+  if (d.notes) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(20, 20, 20);
+    doc.text("Notes", M, y);
+    doc.setFont("helvetica", "normal");
+    doc.text(doc.splitTextToSize(d.notes, W - M * 2), M, y + 14);
+  }
+  doc.setFontSize(8);
+  doc.setTextColor(150, 150, 150);
+  doc.text("Generated with RallySheet", M, doc.internal.pageSize.getHeight() - 24);
+
+  if (photoDataUrl) {
+    const img = await loadImage(photoDataUrl);
+    doc.addPage();
+    const H = doc.internal.pageSize.getHeight();
+    const scale = Math.min((W - M * 2) / img.width, (H - M * 2 - 20) / img.height);
+    doc.setFontSize(10);
+    doc.setTextColor(100, 100, 100);
+    doc.text("Original scorecard", M, M);
+    doc.addImage(photoDataUrl, "JPEG", M, M + 12, img.width * scale, img.height * scale);
+  }
+  doc.save(`${slug(d)}.pdf`);
+}
+
+export function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Could not load image"));
+    img.src = src;
+  });
+}
+
+export function exportAs(kind, d) {
+  const name = slug(d);
+  const map = {
+    txt: [toText(d), "text/plain", "txt"],
+    md: [toMarkdown(d), "text/markdown", "md"],
+    csv: ["﻿" + toCsv(d), "text/csv", "csv"],
+    json: [JSON.stringify(d, null, 2), "application/json", "json"],
+    doc: ["﻿" + toDocHtml(d), "application/msword", "doc"],
+  };
+  const [content, type, ext] = map[kind];
+  download(new Blob([content], { type: `${type};charset=utf-8` }), `${name}.${ext}`);
+}

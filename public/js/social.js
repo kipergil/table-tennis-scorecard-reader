@@ -1,0 +1,366 @@
+// Renders an Instagram-ready result card onto a <canvas>.
+import { displayTitle, gameString, isSingleMatch, metaLine, resultString, sides } from "./model.js";
+
+export const SIZES = {
+  post: { w: 1080, h: 1350 },
+  square: { w: 1080, h: 1080 },
+  story: { w: 1080, h: 1920 },
+};
+
+export const THEMES = {
+  midnight: { name: "Midnight", bg: ["#0b1a2e", "#14325a"], text: "#f3f6fb", muted: "#9db0cc", accent: "#ff7a1a", panel: "rgba(255,255,255,0.06)", line: "rgba(255,255,255,0.14)", onAccent: "#1a0d02" },
+  court: { name: "Court", bg: ["#1556a8", "#0d3a78"], text: "#ffffff", muted: "#bcd3f2", accent: "#ffd23f", panel: "rgba(255,255,255,0.09)", line: "rgba(255,255,255,0.55)", onAccent: "#1b1500" },
+  ball: { name: "Ball", bg: ["#ff8a2b", "#ff5d0a"], text: "#1d0c00", muted: "#6b2f05", accent: "#ffffff", panel: "rgba(255,255,255,0.20)", line: "rgba(29,12,0,0.18)", onAccent: "#ff5d0a" },
+  paper: { name: "Paper", bg: ["#f6f1e7", "#ebe3d3"], text: "#1a1a1a", muted: "#6f6656", accent: "#d6402b", panel: "rgba(0,0,0,0.045)", line: "rgba(0,0,0,0.12)", onAccent: "#ffffff" },
+  neon: { name: "Neon", bg: ["#0a0a0a", "#161616"], text: "#f5f5f5", muted: "#8f8f8f", accent: "#c6ff3d", panel: "rgba(255,255,255,0.05)", line: "rgba(255,255,255,0.12)", onAccent: "#0a0a0a" },
+};
+
+const SANS = '"Bricolage Grotesque", system-ui, sans-serif';
+const MONO = '"JetBrains Mono", ui-monospace, monospace';
+
+export async function ensureFonts() {
+  if (!document.fonts?.load) return;
+  await Promise.all([
+    document.fonts.load(`800 80px ${SANS}`),
+    document.fonts.load(`600 40px ${SANS}`),
+    document.fonts.load(`400 40px ${SANS}`),
+    document.fonts.load(`700 40px ${MONO}`),
+    document.fonts.load(`500 40px ${MONO}`),
+  ]).catch(() => {});
+}
+
+function font(weight, size, family = SANS) {
+  return `${weight} ${Math.round(size)}px ${family}`;
+}
+
+function fitText(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+  return t.trimEnd() + "…";
+}
+
+function wrap(ctx, text, maxW, maxLines) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width <= maxW || !line) line = test;
+    else { lines.push(line); line = w; }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    kept[maxLines - 1] = fitText(ctx, kept[maxLines - 1] + " " + lines.slice(maxLines).join(" "), maxW);
+    return kept;
+  }
+  return lines.map((l) => fitText(ctx, l, maxW));
+}
+
+// Largest font size (<= max) at which text wraps into maxLines within maxW.
+function fitHeadline(ctx, text, maxW, maxLines, max, min) {
+  for (let size = max; size >= min; size -= 4) {
+    ctx.font = font(800, size);
+    const words = String(text).split(/\s+/);
+    const lines = [];
+    let line = "";
+    for (const w of words) {
+      const t = line ? `${line} ${w}` : w;
+      if (ctx.measureText(t).width <= maxW || !line) line = t;
+      else { lines.push(line); line = w; }
+    }
+    lines.push(line);
+    if (lines.length <= maxLines && lines.every((l) => ctx.measureText(l).width <= maxW)) return { size, lines };
+  }
+  ctx.font = font(800, min);
+  return { size: min, lines: wrap(ctx, text, maxW, maxLines) };
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+}
+
+function drawBackground(ctx, W, H, t) {
+  const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
+  g.addColorStop(0, t.bg[0]);
+  g.addColorStop(1, t.bg[1]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // A table tennis table seen from above: border and centre line.
+  ctx.save();
+  ctx.strokeStyle = t.line;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(28, 28, W - 56, H - 56);
+  ctx.setLineDash([2, 14]);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(W / 2, 28);
+  ctx.lineTo(W / 2, H - 28);
+  ctx.stroke();
+  ctx.restore();
+
+  // Soft glow in the corner, like stadium lighting.
+  const r = ctx.createRadialGradient(W * 0.9, H * 0.05, 0, W * 0.9, H * 0.05, W * 0.8);
+  r.addColorStop(0, hexA(t.accent, 0.22));
+  r.addColorStop(1, hexA(t.accent, 0));
+  ctx.fillStyle = r;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+function drawPolaroid(ctx, img, cx, cy, w, h, angle) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 18;
+  const pad = w * 0.06;
+  ctx.fillStyle = "#fbfbf8";
+  roundRect(ctx, -w / 2, -h / 2, w, h, 10);
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  const iw = w - pad * 2;
+  const ih = h - pad * 2 - pad * 1.6;
+  const scale = Math.max(iw / img.width, ih / img.height);
+  const sw = iw / scale, sh = ih / scale;
+  ctx.save();
+  roundRect(ctx, -w / 2 + pad, -h / 2 + pad, iw, ih, 4);
+  ctx.clip();
+  ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, -w / 2 + pad, -h / 2 + pad, iw, ih);
+  ctx.restore();
+  // Piece of tape on top.
+  ctx.fillStyle = "rgba(255, 236, 170, 0.75)";
+  ctx.rotate(-0.05);
+  ctx.fillRect(-w * 0.18, -h / 2 - 16, w * 0.36, 34);
+  ctx.restore();
+}
+
+export function renderSocial(canvas, data, opts) {
+  const { size = "post", theme = "midnight", title, message, footer, showPhoto = true, showGames = true, photo } = opts;
+  const { w: W, h: H } = SIZES[size];
+  const t = THEMES[theme] || THEMES.midnight;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.textBaseline = "alphabetic";
+  drawBackground(ctx, W, H, t);
+
+  const P = 84;
+  const story = size === "story";
+  const square = size === "square";
+  const single = isSingleMatch(data);
+  const s = sides(data);
+  let y = story ? 190 : 120;
+
+  // Photo: corner polaroid on post/square, larger centred one on stories.
+  const hasPhoto = showPhoto && photo;
+  let headMaxW = W - P * 2;
+  if (hasPhoto && !story) {
+    const pw = square ? 230 : 270, ph = pw * 1.18;
+    drawPolaroid(ctx, photo, W - P - pw / 2 + 20, y + ph / 2 - 30, pw, ph, 0.07);
+    headMaxW = W - P * 2 - pw - 20;
+  }
+
+  // Eyebrow (competition · date).
+  const meta = metaLine(data).toUpperCase();
+  if (meta) {
+    ctx.font = font(600, 26);
+    ctx.fillStyle = t.accent;
+    ctx.letterSpacing = "4px";
+    ctx.fillText(fitText(ctx, meta, headMaxW), P, y);
+    ctx.letterSpacing = "0px";
+    y += 30;
+  }
+
+  // Headline.
+  const head = fitHeadline(ctx, title || displayTitle(data), headMaxW, 3, story ? 104 : square ? 76 : 88, 48);
+  ctx.font = font(800, head.size);
+  ctx.fillStyle = t.text;
+  for (const line of head.lines) {
+    y += head.size * 1.02;
+    ctx.fillText(line, P, y);
+  }
+  y += square ? 36 : 54;
+  if (hasPhoto && !story) y = Math.max(y, square ? 370 : 440);
+
+  // Score block (shorter when there are many matches to list).
+  const dense = !single && data.matches.length > 6;
+  const blockH = square ? (dense ? 150 : 190) : dense && !story ? 180 : 230;
+  ctx.fillStyle = t.panel;
+  roundRect(ctx, P, y, W - P * 2, blockH, 28);
+  ctx.fill();
+  const hs = s.homeScore ?? "–", as = s.awayScore ?? "–";
+  const homeWins = s.homeScore !== null && s.awayScore !== null && s.homeScore > s.awayScore;
+  const awayWins = s.homeScore !== null && s.awayScore !== null && s.awayScore > s.homeScore;
+  const numSize = Math.round(blockH * 0.64);
+  const cy = y + blockH / 2;
+  ctx.textAlign = "center";
+  ctx.font = font(700, numSize, MONO);
+  ctx.fillStyle = homeWins ? t.accent : t.text;
+  ctx.fillText(String(hs), W / 2 - 110, cy + numSize * 0.36);
+  ctx.fillStyle = awayWins ? t.accent : t.text;
+  ctx.fillText(String(as), W / 2 + 110, cy + numSize * 0.36);
+  ctx.fillStyle = t.muted;
+  ctx.font = font(500, numSize * 0.6, MONO);
+  ctx.fillText("–", W / 2, cy + numSize * 0.22);
+  const nameW = W / 2 - 190 - P - 24;
+  ctx.font = font(800, square ? 34 : 40);
+  ctx.textAlign = "left";
+  ctx.fillStyle = homeWins ? t.text : t.muted;
+  const homeLines = wrap(ctx, s.home, nameW, 2);
+  homeLines.forEach((l, i) => ctx.fillText(l, P + 34, cy + (i - (homeLines.length - 1) / 2) * 44 + 14));
+  ctx.textAlign = "right";
+  ctx.fillStyle = awayWins ? t.text : t.muted;
+  const awayLines = wrap(ctx, s.away, nameW, 2);
+  awayLines.forEach((l, i) => ctx.fillText(l, W - P - 34, cy + (i - (awayLines.length - 1) / 2) * 44 + 14));
+  ctx.textAlign = "left";
+  if (homeWins || awayWins) {
+    ctx.fillStyle = t.accent;
+    ctx.font = font(800, 20);
+    const label = "WIN";
+    const lw = ctx.measureText(label).width + 28;
+    const lx = homeWins ? P + 34 : W - P - 34 - lw;
+    roundRect(ctx, lx, y + 22, lw, 34, 17);
+    ctx.fill();
+    ctx.fillStyle = t.onAccent;
+    ctx.fillText(label, lx + 14, y + 46);
+  }
+  y += blockH + (dense ? 24 : 34);
+
+  // Bottom area reserved for message, story photo and footer.
+  ctx.font = font(600, 34);
+  const msgLines = message ? wrap(ctx, message, W - P * 2 - 40, 3) : [];
+  const msgH = msgLines.length ? msgLines.length * 46 + 30 : 0;
+  const footerH = 70;
+  const storyPhotoH = hasPhoto && story ? 440 : 0;
+  const bottomLimit = H - P - footerH - msgH - storyPhotoH - (msgH ? 20 : 0);
+
+  // Match list (or game-by-game chips for a single match).
+  if (single) {
+    const m = data.matches[0];
+    const games = m.games.filter((g) => g.home !== null || g.away !== null);
+    if (showGames && games.length) {
+      const chipH = story ? 200 : 170;
+      // Centre the game strip in the free space so short cards don't look empty.
+      y += Math.max(0, (bottomLimit - y - chipH - 40) / 2);
+      ctx.font = font(600, 22);
+      ctx.fillStyle = t.muted;
+      ctx.letterSpacing = "3px";
+      ctx.textAlign = "center";
+      ctx.fillText("GAME BY GAME", W / 2, y + 4);
+      ctx.letterSpacing = "0px";
+      y += 30;
+      const gap = 16;
+      const chipW = Math.min(180, (W - P * 2 - gap * (games.length - 1)) / games.length);
+      const x0 = (W - (chipW * games.length + gap * (games.length - 1))) / 2;
+      games.forEach((g, i) => {
+        const x = x0 + i * (chipW + gap);
+        const homeWon = (g.home ?? 0) > (g.away ?? 0);
+        ctx.fillStyle = t.panel;
+        roundRect(ctx, x, y, chipW, chipH, 22);
+        ctx.fill();
+        ctx.font = font(500, 22);
+        ctx.fillStyle = t.muted;
+        ctx.fillText(`GAME ${i + 1}`, x + chipW / 2, y + 40);
+        ctx.font = font(700, Math.min(50, chipW / 3.3), MONO);
+        ctx.fillStyle = t.text;
+        ctx.fillText(`${g.home ?? "?"}-${g.away ?? "?"}`, x + chipW / 2, y + chipH * 0.62);
+        ctx.fillStyle = homeWon ? t.accent : t.muted;
+        roundRect(ctx, x + chipW / 2 - 24, y + chipH - 34, 48, 6, 3);
+        ctx.fill();
+      });
+      ctx.textAlign = "left";
+      y += chipH + 30;
+    }
+  } else if (data.matches.length) {
+    const avail = bottomLimit - y;
+    const n = data.matches.length;
+    let rowH = Math.min(showGames ? 86 : 64, Math.max(36, avail / n));
+    let shown = n;
+    if (rowH * n > avail) {
+      rowH = 36;
+      shown = Math.max(0, Math.floor(avail / rowH) - 1);
+    }
+    const compact = rowH < 70 || !showGames;
+    const nameSize = compact ? Math.min(28, rowH * 0.52) : 30;
+    const colW = (W - P * 2 - 150) / 2;
+    data.matches.slice(0, shown).forEach((m, i) => {
+      const ry = y + i * rowH;
+      if (i % 2 === 0) {
+        ctx.fillStyle = t.panel;
+        roundRect(ctx, P, ry, W - P * 2, rowH - 6, 14);
+        ctx.fill();
+      }
+      const mid = ry + (compact ? rowH / 2 + nameSize * 0.32 - 3 : rowH * 0.46);
+      ctx.font = font(m.winner === "home" ? 800 : 400, nameSize);
+      ctx.fillStyle = m.winner === "home" ? t.text : t.muted;
+      ctx.textAlign = "right";
+      ctx.fillText(fitText(ctx, m.home_player || "—", colW - 24), P + colW, mid);
+      ctx.textAlign = "left";
+      ctx.font = font(m.winner === "away" ? 800 : 400, nameSize);
+      ctx.fillStyle = m.winner === "away" ? t.text : t.muted;
+      ctx.fillText(fitText(ctx, m.away_player || "—", colW - 24), W - P - colW, mid);
+      ctx.textAlign = "center";
+      ctx.font = font(700, nameSize, MONO);
+      ctx.fillStyle = t.accent;
+      ctx.fillText(resultString(m) || "v", W / 2, mid);
+      if (!compact) {
+        ctx.font = font(500, 19, MONO);
+        ctx.fillStyle = t.muted;
+        ctx.fillText(fitText(ctx, gameString(m, "-"), W - P * 2 - 60), W / 2, ry + rowH * 0.8);
+      }
+      ctx.textAlign = "left";
+    });
+    if (shown < n) {
+      ctx.font = font(600, 24);
+      ctx.fillStyle = t.muted;
+      ctx.textAlign = "center";
+      ctx.fillText(`+ ${n - shown} more match${n - shown > 1 ? "es" : ""}`, W / 2, y + shown * rowH + 30);
+      ctx.textAlign = "left";
+    }
+    y += Math.min(n, shown + (shown < n ? 1 : 0)) * rowH + 20;
+  }
+
+  // Story: large photo between results and message.
+  if (hasPhoto && story) {
+    const ph = 400, pw = ph / 1.18;
+    const top = Math.max(y + 10, H - P - footerH - msgH - (msgH ? 20 : 0) - ph - 20);
+    drawPolaroid(ctx, photo, W / 2, top + ph / 2, pw, ph, -0.04);
+  }
+
+  // Message as a quote with an accent bar.
+  if (msgLines.length) {
+    let my = H - P - footerH - msgH;
+    ctx.fillStyle = t.accent;
+    roundRect(ctx, P, my, 8, msgH - 20, 4);
+    ctx.fill();
+    ctx.font = font(600, 34);
+    ctx.fillStyle = t.text;
+    msgLines.forEach((l, i) => ctx.fillText(l, P + 32, my + 38 + i * 46));
+  }
+
+  // Footer.
+  const fy = H - P + 6;
+  ctx.font = font(500, 24);
+  ctx.fillStyle = t.muted;
+  ctx.fillText(fitText(ctx, footer || "", W - P * 2 - 260), P, fy);
+  ctx.textAlign = "right";
+  ctx.font = font(800, 26);
+  ctx.fillStyle = t.text;
+  const brand = "RallySheet";
+  ctx.fillText(brand, W - P, fy);
+  ctx.fillStyle = t.accent;
+  ctx.beginPath();
+  ctx.arc(W - P - ctx.measureText(brand).width - 18, fy - 9, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.textAlign = "left";
+}

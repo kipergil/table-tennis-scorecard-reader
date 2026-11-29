@@ -1,0 +1,558 @@
+import { normalize, recalc, emptyMatch, displayTitle, metaLine, sides, slug } from "./js/model.js";
+import { exportAs, toPdf, toText, download, loadImage } from "./js/exporters.js";
+import { renderSocial, ensureFonts, THEMES } from "./js/social.js";
+import { SAMPLE, drawSamplePhoto } from "./js/sample.js";
+import { listCards, getCard, saveCard, deleteCard, clearCards } from "./js/store.js";
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const state = {
+  card: null, // { id, created, updated, image, thumb, data, social }
+  photoImg: null,
+  tab: "digital",
+};
+
+const defaultSocial = () => ({ size: "post", theme: "midnight", title: "", message: "", footer: "#tabletennis #pingpong", showPhoto: true, showGames: true });
+
+/* ---------------- views & routing ---------------- */
+
+function show(view) {
+  for (const v of ["Upload", "Processing", "Workspace", "History"]) $(`#view${v}`).hidden = v !== view;
+  $$(".nav-btn").forEach((b) => b.classList.toggle("active", (b.dataset.action === "history") === (view === "History")));
+  window.scrollTo({ top: 0 });
+}
+
+async function route() {
+  const hash = location.hash;
+  if (hash.startsWith("#/card/")) {
+    const id = hash.slice(7);
+    if (state.card?.id === id) return show("Workspace");
+    const card = await getCard(id);
+    if (card) return openCard(card);
+    location.hash = "";
+    return;
+  }
+  if (hash === "#/history") return renderHistory();
+  show("Upload");
+}
+window.addEventListener("hashchange", route);
+
+/* ---------------- toast ---------------- */
+
+let toastTimer;
+function toast(msg, isError = false) {
+  const t = $("#toast");
+  // An open modal dialog sits in the top layer, so the toast must live inside it to be visible.
+  const host = $("dialog[open]") || document.body;
+  if (t.parentElement !== host) host.appendChild(t);
+  t.textContent = msg;
+  t.classList.toggle("error", isError);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), isError ? 5000 : 2600);
+}
+
+/* ---------------- image prep ---------------- */
+
+async function fileToJpeg(file, maxSide) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    return imageToJpeg(img, maxSide);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function imageToJpeg(img, maxSide, quality = 0.88) {
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+  const w = Math.round((img.naturalWidth || img.width) * scale);
+  const h = Math.round((img.naturalHeight || img.height) * scale);
+  const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  c.getContext("2d").drawImage(img, 0, 0, w, h);
+  return c.toDataURL("image/jpeg", quality);
+}
+
+/* ---------------- upload flow ---------------- */
+
+async function handleFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) return toast("Please choose an image file.", true);
+  let image;
+  try {
+    image = await fileToJpeg(file, 2000);
+  } catch {
+    return toast("Couldn't open that image. Try a JPEG or PNG.", true);
+  }
+  $("#procImg").src = image;
+  show("Processing");
+  const statuses = ["Finding players, games and points.", "Reading handwriting…", "Checking the totals…", "Almost there…"];
+  let i = 0;
+  $("#procStatus").textContent = statuses[0];
+  const ticker = setInterval(() => ($("#procStatus").textContent = statuses[Math.min(++i, statuses.length - 1)]), 3500);
+  try {
+    const res = await fetch("api/extract", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image, media_type: "image/jpeg" }),
+    });
+    let body = {};
+    try { body = await res.json(); } catch { /* non-JSON */ }
+    if (!res.ok) {
+      const msg = res.status === 404 ? "No AI backend found. Run the app with `npm start` or try the sample card." : body.error || `Request failed (${res.status}).`;
+      throw new Error(msg);
+    }
+    await createCard(image, normalize(body.data));
+  } catch (err) {
+    show("Upload");
+    toast(err.message === "Failed to fetch" ? "Network error. Check your connection and retry." : err.message, true);
+  } finally {
+    clearInterval(ticker);
+  }
+}
+
+async function createCard(image, data) {
+  const img = await loadImage(image);
+  const card = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    created: Date.now(),
+    updated: Date.now(),
+    image,
+    thumb: imageToJpeg(img, 480, 0.75),
+    data,
+    social: defaultSocial(),
+  };
+  await saveCard(card);
+  updateHistoryCount();
+  await openCard(card);
+}
+
+async function openCard(card) {
+  state.card = card;
+  card.social = { ...defaultSocial(), ...card.social };
+  state.photoImg = await loadImage(card.image);
+  $("#wsImg").src = card.image;
+  $("#zoomImg").src = card.image;
+  if (location.hash !== `#/card/${card.id}`) history.replaceState(null, "", `#/card/${card.id}`);
+  renderEditor();
+  syncSocialControls();
+  renderShareState();
+  setTab(state.tab);
+  show("Workspace");
+}
+
+let saveTimer;
+function persist() {
+  if (!state.card) return;
+  state.card.updated = Date.now();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveCard(state.card), 400);
+  renderShareState();
+}
+
+/* ---------------- public share links ---------------- */
+
+function shareIsStale(card) {
+  return card.share && card.updated > card.share.syncedAt;
+}
+
+function renderShareState() {
+  const card = state.card;
+  if (!card) return;
+  const btn = $("#shareLinkBtn");
+  btn.classList.toggle("is-shared", !!card.share);
+  $("span", btn).textContent = card.share ? (shareIsStale(card) ? "Update link" : "Shared") : "Share link";
+  $("#sdIntro").hidden = !!card.share;
+  $("#sdLinked").hidden = !card.share;
+  if (card.share) {
+    const url = card.share.url;
+    $("#sdUrl").value = url;
+    $("#sdOpen").href = url;
+    $("#sdWhatsApp").href = `https://wa.me/?text=${encodeURIComponent(`${displayTitle(card.data)} ${url}`)}`;
+    $("#sdNative").hidden = !navigator.share;
+    $("#sdStale").hidden = !shareIsStale(card);
+    $("#sdMeta").textContent = `Last updated ${new Date(card.share.syncedAt).toLocaleString()}`;
+  }
+}
+
+// Square JPEG used as the link preview image (og:image).
+async function renderOgImage() {
+  await ensureFonts();
+  const c = document.createElement("canvas");
+  renderSocial(c, state.card.data, { ...state.card.social, size: "square", photo: state.photoImg });
+  return c.toDataURL("image/jpeg", 0.9);
+}
+
+async function shareRequest(method, path, body, token) {
+  const res = await fetch(path, {
+    method,
+    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let out = {};
+  try { out = await res.json(); } catch { /* non-JSON */ }
+  if (!res.ok) {
+    const err = new Error(res.status === 404 && !out.error ? "Sharing needs the RallySheet server (npm start)." : out.error || `Request failed (${res.status}).`);
+    err.status = res.status;
+    throw err;
+  }
+  return out;
+}
+
+async function withBusy(btn, fn) {
+  const label = btn?.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = "Working…"; }
+  try { return await fn(); } finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
+}
+
+async function markShared(share) {
+  state.card.share = share;
+  await saveCard(state.card);
+  renderShareState();
+}
+
+/* ---------------- editor ---------------- */
+
+function renderHeader() {
+  const d = state.card.data;
+  $("#wsTitle").textContent = displayTitle(d);
+  $("#wsEyebrow").textContent = metaLine(d) || "Scorecard";
+}
+
+function renderEditor() {
+  const d = state.card.data;
+  $$("[data-bind]").forEach((el) => {
+    const v = d[el.dataset.bind];
+    el.value = v === null || v === undefined ? "" : v;
+  });
+  renderMatches();
+  renderHeader();
+  const flags = d.uncertain_fields;
+  $("#flags").hidden = !flags.length;
+  $("#flagList").innerHTML = "";
+  flags.forEach((f) => $("#flagList").appendChild(Object.assign(document.createElement("li"), { textContent: f })));
+}
+
+function renderMatches() {
+  const d = state.card.data;
+  const cols = Math.max(5, ...d.matches.map((m) => m.games.length));
+  const table = $("#matchTable");
+  const head = `<thead><tr><th>Set</th><th>Home</th><th>Away</th>${Array.from({ length: cols }, (_, i) => `<th class="pts">G${i + 1}</th>`).join("")}<th>Result</th><th></th></tr></thead>`;
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const rows = d.matches
+    .map((m, i) => {
+      const games = Array.from({ length: cols }, (_, g) => {
+        const gm = m.games[g] || {};
+        return `<td class="pts"><div class="pair"><input data-m="${i}" data-g="${g}" data-s="home" value="${gm.home ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} game ${g + 1} home"><input data-m="${i}" data-g="${g}" data-s="away" value="${gm.away ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} game ${g + 1} away"></div></td>`;
+      }).join("");
+      const res = m.home_games_won !== null || m.away_games_won !== null ? `${m.home_games_won ?? "?"}–${m.away_games_won ?? "?"}` : "–";
+      return `<tr class="${m.winner ? `win-${m.winner}` : ""}">
+        <td class="lbl"><input data-m="${i}" data-k="label" value="${esc(m.label)}" placeholder="${i + 1}" aria-label="Set label"></td>
+        <td class="home-name"><input data-m="${i}" data-k="home_player" value="${esc(m.home_player)}" aria-label="Home player"></td>
+        <td class="away-name"><input data-m="${i}" data-k="away_player" value="${esc(m.away_player)}" aria-label="Away player"></td>
+        ${games}
+        <td class="res">${res}</td>
+        <td><button class="icon-btn" data-del="${i}" title="Remove match" aria-label="Remove match">×</button></td>
+      </tr>`;
+    })
+    .join("");
+  table.innerHTML = head + `<tbody>${rows}</tbody>`;
+}
+
+function onEditorInput(e) {
+  const el = e.target;
+  const d = state.card.data;
+  if (el.dataset.bind) {
+    const k = el.dataset.bind;
+    d[k] = k.endsWith("_score") ? (el.value === "" || isNaN(+el.value) ? null : +el.value) : el.value;
+    renderHeader();
+  } else if (el.dataset.m !== undefined) {
+    const m = d.matches[+el.dataset.m];
+    if (el.dataset.k) m[el.dataset.k] = el.value;
+    else {
+      const g = +el.dataset.g;
+      while (m.games.length <= g) m.games.push({ home: null, away: null });
+      m.games[g][el.dataset.s] = el.value === "" || isNaN(+el.value) ? null : +el.value;
+      // Trim trailing empty games so exports stay clean.
+      while (m.games.length && m.games.at(-1).home === null && m.games.at(-1).away === null) m.games.pop();
+    }
+  } else return;
+  persist();
+  if (state.tab === "social") drawSocial();
+}
+
+/* ---------------- social ---------------- */
+
+function syncSocialControls() {
+  const s = state.card.social;
+  $("#sTitle").value = s.title || "";
+  $("#sTitle").placeholder = displayTitle(state.card.data);
+  $("#sMessage").value = s.message;
+  $("#sFooter").value = s.footer;
+  $("#sPhoto").checked = s.showPhoto;
+  $("#sGames").checked = s.showGames;
+  $$(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === s.size));
+  $$(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === s.theme));
+}
+
+let drawQueued = false;
+function drawSocial() {
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(async () => {
+    drawQueued = false;
+    if (!state.card) return;
+    await ensureFonts();
+    const s = state.card.social;
+    renderSocial($("#socialCanvas"), state.card.data, { ...s, photo: state.photoImg });
+  });
+}
+
+function canvasBlob() {
+  return new Promise((resolve) => $("#socialCanvas").toBlob(resolve, "image/png"));
+}
+
+async function freshCanvasBlob() {
+  await ensureFonts();
+  renderSocial($("#socialCanvas"), state.card.data, { ...state.card.social, photo: state.photoImg });
+  return canvasBlob();
+}
+
+/* ---------------- tabs ---------------- */
+
+function setTab(tab) {
+  state.tab = tab;
+  $$(".tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === tab);
+    b.setAttribute("aria-selected", b.dataset.tab === tab);
+  });
+  $("#panelDigital").hidden = tab !== "digital";
+  $("#panelSocial").hidden = tab !== "social";
+  if (tab === "social") {
+    $("#sTitle").placeholder = displayTitle(state.card.data);
+    drawSocial();
+  }
+}
+
+/* ---------------- history ---------------- */
+
+async function updateHistoryCount() {
+  const n = (await listCards()).length;
+  const el = $("#historyCount");
+  el.hidden = !n;
+  el.textContent = n;
+}
+
+async function renderHistory() {
+  const cards = await listCards();
+  const g = $("#gallery");
+  g.innerHTML = "";
+  $("#galleryEmpty").hidden = cards.length > 0;
+  for (const c of cards) {
+    const d = c.data;
+    const s = sides(d);
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.tabIndex = 0;
+    tile.innerHTML = `<img alt="" loading="lazy"><span class="score"></span>${c.share ? '<span class="shared-badge">Public link</span>' : ""}<button class="icon-btn del" title="Delete" aria-label="Delete">×</button><div class="meta"><b></b><span></span></div>`;
+    $("img", tile).src = c.thumb;
+    $(".score", tile).textContent = `${s.homeScore ?? "–"}–${s.awayScore ?? "–"}`;
+    $("b", tile).textContent = displayTitle(d);
+    $(".meta span", tile).textContent = metaLine(d) || new Date(c.created).toLocaleDateString();
+    tile.addEventListener("click", (e) => {
+      if (e.target.closest(".del")) return;
+      location.hash = `#/card/${c.id}`;
+    });
+    tile.addEventListener("keydown", (e) => e.key === "Enter" && (location.hash = `#/card/${c.id}`));
+    $(".del", tile).addEventListener("click", async () => {
+      await deleteCard(c.id);
+      if (state.card?.id === c.id) state.card = null;
+      updateHistoryCount();
+      renderHistory();
+    });
+    g.appendChild(tile);
+  }
+  show("History");
+}
+
+/* ---------------- actions ---------------- */
+
+const actions = {
+  home: () => { location.hash = ""; show("Upload"); },
+  history: () => { location.hash = "#/history"; },
+  sample: async () => createCard(drawSamplePhoto(), normalize(structuredClone(SAMPLE))),
+  zoom: () => $("#zoomDialog").showModal(),
+  recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast("Totals recalculated from game points"); },
+  addMatch: () => { state.card.data.matches.push(emptyMatch()); renderMatches(); persist(); },
+  openShare: () => { renderShareState(); $("#shareDialog").showModal(); },
+  createShare: () =>
+    withBusy($("#sdCreate"), async () => {
+      const card = state.card;
+      const out = await shareRequest("POST", "api/share", { data: card.data, social: card.social, photo: card.image, og: await renderOgImage() });
+      await markShared({ id: out.id, token: out.token, url: out.url, syncedAt: Date.now() });
+      toast("Public link created");
+    }),
+  updateShare: (btn) =>
+    withBusy(btn, async () => {
+      const card = state.card;
+      try {
+        const out = await shareRequest("PUT", `api/share/${card.share.id}`, { data: card.data, social: card.social, og: await renderOgImage() }, card.share.token);
+        await markShared({ ...card.share, url: out.url, syncedAt: Date.now() });
+        toast("Link updated");
+      } catch (err) {
+        if (err.status === 404) { await markShared(undefined); throw new Error("That link no longer exists. Create a new one."); }
+        throw err;
+      }
+    }),
+  copyShareLink: async () => {
+    try {
+      await navigator.clipboard.writeText(state.card.share.url);
+      toast("Link copied");
+    } catch {
+      $("#sdUrl").select();
+      toast("Press Ctrl+C to copy");
+    }
+  },
+  nativeShareLink: async () => {
+    try {
+      await navigator.share({ title: displayTitle(state.card.data), url: state.card.share.url });
+    } catch (e) {
+      if (e.name !== "AbortError") toast("Sharing failed", true);
+    }
+  },
+  deleteShare: async () => {
+    if (!confirm("Stop sharing? The link will stop working for everyone.")) return;
+    const card = state.card;
+    try {
+      await shareRequest("DELETE", `api/share/${card.share.id}`, null, card.share.token);
+    } catch (err) {
+      if (err.status !== 404) throw err;
+    }
+    await markShared(undefined);
+    toast("Link removed");
+  },
+  copyText: async () => {
+    try {
+      await navigator.clipboard.writeText(toText(state.card.data));
+      toast("Copied to clipboard");
+    } catch {
+      toast("Clipboard not available in this browser", true);
+    }
+  },
+  downloadImage: async () => {
+    const blob = await freshCanvasBlob();
+    download(blob, `${slug(state.card.data)}-${state.card.social.size}.png`);
+  },
+  shareImage: async () => {
+    const blob = await freshCanvasBlob();
+    const file = new File([blob], `${slug(state.card.data)}.png`, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: displayTitle(state.card.data), text: state.card.social.message || undefined });
+      } catch (e) {
+        if (e.name !== "AbortError") toast("Sharing failed. Use Download instead.", true);
+      }
+    } else {
+      download(blob, file.name);
+      toast("Sharing isn't supported here, so the image was downloaded");
+    }
+  },
+  clearHistory: async () => {
+    if (!confirm("Delete all saved scorecards from this device?")) return;
+    await clearCards();
+    state.card = null;
+    updateHistoryCount();
+    renderHistory();
+  },
+};
+
+document.addEventListener("click", async (e) => {
+  const a = e.target.closest("[data-action]");
+  if (a) {
+    e.preventDefault();
+    try { await actions[a.dataset.action]?.(a); } catch (err) { console.error(err); toast(err.message || "Something went wrong", true); }
+    return;
+  }
+  const exp = e.target.closest("[data-export]");
+  if (exp && state.card) {
+    try {
+      if (exp.dataset.export === "pdf") await toPdf(state.card.data, $("#pdfPhoto").checked ? state.card.image : null);
+      else exportAs(exp.dataset.export, state.card.data);
+    } catch (err) {
+      toast(err.message, true);
+    }
+    return;
+  }
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    state.card.data.matches.splice(+del.dataset.del, 1);
+    renderMatches();
+    persist();
+    return;
+  }
+  const tab = e.target.closest(".tab");
+  if (tab) return setTab(tab.dataset.tab);
+  const seg = e.target.closest(".seg-btn");
+  if (seg) {
+    state.card.social.size = seg.dataset.size;
+    syncSocialControls(); persist(); drawSocial();
+    return;
+  }
+  const sw = e.target.closest(".swatch");
+  if (sw) {
+    state.card.social.theme = sw.dataset.theme;
+    syncSocialControls(); persist(); drawSocial();
+  }
+});
+
+$("#panelDigital").addEventListener("input", onEditorInput);
+$("#panelDigital").addEventListener("change", (e) => {
+  // Refresh the result column / winner highlight once a field is committed.
+  if (e.target.dataset.g !== undefined) {
+    const m = state.card.data.matches[+e.target.dataset.m];
+    const single = { ...state.card.data, matches: [m] };
+    recalc(single);
+    renderMatches();
+  }
+});
+
+const socialBind = { sTitle: "title", sMessage: "message", sFooter: "footer" };
+for (const [id, key] of Object.entries(socialBind)) {
+  $(`#${id}`).addEventListener("input", (e) => { state.card.social[key] = e.target.value; persist(); drawSocial(); });
+}
+$("#sPhoto").addEventListener("change", (e) => { state.card.social.showPhoto = e.target.checked; persist(); drawSocial(); });
+$("#sGames").addEventListener("change", (e) => { state.card.social.showGames = e.target.checked; persist(); drawSocial(); });
+
+// Theme swatches.
+for (const [key, t] of Object.entries(THEMES)) {
+  const b = document.createElement("button");
+  b.className = "swatch";
+  b.dataset.theme = key;
+  b.title = t.name;
+  b.setAttribute("aria-label", `${t.name} theme`);
+  b.style.background = `linear-gradient(135deg, ${t.bg[0]} 0 55%, ${t.accent} 55% 100%)`;
+  $("#themeSwatches").appendChild(b);
+}
+
+// Upload inputs: file picker, camera, drag & drop, paste.
+$("#fileInput").addEventListener("change", (e) => { handleFile(e.target.files[0]); e.target.value = ""; });
+$("#cameraInput").addEventListener("change", (e) => { handleFile(e.target.files[0]); e.target.value = ""; });
+const dz = $("#dropzone");
+dz.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), $("#fileInput").click()));
+["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
+["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, () => dz.classList.remove("drag")));
+dz.addEventListener("drop", (e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); });
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if (!$("#viewUpload").hidden && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+window.addEventListener("paste", (e) => {
+  if (e.target.closest?.("input, textarea")) return;
+  const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+  if (item) handleFile(item.getAsFile());
+});
+
+updateHistoryCount();
+route();
