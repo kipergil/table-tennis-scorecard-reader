@@ -1,6 +1,10 @@
 {
-  "outputDirectory": "public",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "buildCommand": "",
+  "outputDirectory": "public",
   "rewrites": [{ "source": "/s/:id", "destination": "/api/s/:id" }],
-  "functions": { "api/**/*.js": { "includeFiles": "public/js/model.js" } }
+  "functions": {
+    "api/extract.js": { "maxDuration": 60 }
+  }
 }
