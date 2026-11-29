@@ -162,20 +162,20 @@ h1 em { font-style: normal; color: var(--accent-text); }
 .lede { color: var(--muted); font-size: 18px; margin: 18px auto 0; max-width: 560px; }
 
 .dropzone {
-  display: block; max-width: 760px; margin: 0 auto; cursor: pointer;
+  display: block; max-width: 760px; margin: 0 auto;
   border-radius: 22px; padding: 6px;
   background: linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
               linear-gradient(135deg, var(--ball-line), var(--line) 40%, var(--line) 60%, var(--ball-line)) border-box;
   border: 2px dashed transparent;
   transition: transform .2s ease, box-shadow .2s ease;
 }
-.dropzone:hover, .dropzone:focus-visible, .dropzone.drag {
+.dropzone.drag {
   transform: translateY(-2px);
   box-shadow: 0 20px 60px -20px var(--ball-line);
   outline: none;
 }
 .dz-inner {
-  border-radius: 16px; padding: clamp(36px, 7vw, 64px) 20px; text-align: center;
+  border-radius: 16px; padding: 0; text-align: center;
   background:
     linear-gradient(90deg, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) calc(50% + 1px), transparent calc(50% + 1px)),
     var(--surface);
@@ -187,7 +187,7 @@ h1 em { font-style: normal; color: var(--accent-text); }
 kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 5px; }
 .link { color: var(--accent-text); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
-.upload-actions { display: flex; gap: 10px; justify-content: center; margin: 18px 0 48px; flex-wrap: wrap; }
+.guide-link { text-align: center; margin: 18px 0 0; font-size: 15px; }
 
 .steps { list-style: none; padding: 0; margin: 0 auto; max-width: 960px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .steps li { display: flex; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--steps-bg); }
@@ -426,13 +426,14 @@ a.btn { text-decoration: none; }
 }
 
 /* ---------- multi-sport ---------- */
-.sport-picker { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 22px auto 0; max-width: 760px; }
+.sport-picker { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--surface); border-radius: 16px 16px 0 0; position: relative; }
 .sp-label { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; margin-right: 4px; }
-.sp-chip { background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); border-radius: 999px; padding: 8px 16px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+.sp-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); border-radius: 999px; padding: 5px 12px 5px 9px; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+.sp-chip .sport-icon { width: 17px; height: 17px; flex: none; }
+.sp-chip.active .sport-icon path[fill="var(--ball)"] { fill: var(--on-ball); opacity: .55; }
 .sp-chip:hover { border-color: var(--ball); }
 .sp-chip.active { background: var(--ball); border-color: var(--ball); color: var(--on-ball); }
 .sp-chip.small { padding: 5px 12px; font-size: 13px; }
-.upload-actions { margin-top: 14px; }
 .f-span3 { grid-column: span 3; }
 .sport-check { margin-top: 14px; padding: 14px; border-radius: var(--radius); background: var(--ball-soft); border: 1px solid var(--ball-line); }
 .sport-check h4 { color: var(--accent-text); font-size: 14px; margin-bottom: 4px; }
@@ -513,3 +514,64 @@ a.btn { text-decoration: none; }
 
 .sd-stale .btn { flex: none; white-space: nowrap; }
 .share-score .team { line-height: 1.15; }
+
+/* ---------- upload card ---------- */
+.dz-inner { background-image: none; }
+.dz-body {
+  padding: clamp(28px, 6vw, 52px) 20px clamp(24px, 5vw, 40px);
+  background: var(--surface);
+  border-radius: 0 0 16px 16px;
+}
+.dz-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; position: relative; }
+.dz-sample { margin: 16px 0 0; font-size: 14px; color: var(--muted); position: relative; }
+.dz-title, .dz-sub, .dz-icon { position: relative; }
+.dz-actions .btn { background-clip: padding-box; }
+.dropzone.drag .dz-body { background-color: var(--ball-soft); }
+.steps { margin-top: 44px; }
+.sport-icon { display: inline-block; vertical-align: -3px; }
+
+/* ---------- how to use ---------- */
+.guide-hero { max-width: 760px; margin: 0 0 22px; }
+.guide-hero h2 { font-size: clamp(28px, 4.5vw, 44px); font-weight: 800; }
+.guide-hero .lede { margin: 14px 0 0; max-width: none; }
+.guide-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.guide-toc a { font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.guide-toc a:hover { border-color: var(--ball); }
+.guide-body { max-width: 860px; }
+.guide-body .card { scroll-margin-top: 90px; }
+.guide-step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 16px; }
+.g-num { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ball-soft); color: var(--accent-text); font-weight: 800; font-size: 18px; }
+.guide-body h3 { font-size: 20px; margin-bottom: 8px; }
+.guide-body p { margin: 0 0 10px; line-height: 1.6; }
+.g-tips { margin: 6px 0 12px; padding-left: 20px; line-height: 1.6; }
+.g-tips li { margin-bottom: 6px; }
+.g-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.g-pills .sp-chip { cursor: default; }
+.guide-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 15px; }
+.guide-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 8px; }
+.guide-table td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+.guide-table td:first-child { font-weight: 700; white-space: nowrap; }
+.guide-table .sport-icon { width: 20px; height: 20px; margin-right: 8px; vertical-align: -5px; }
+.guide-body details { border-top: 1px solid var(--line); padding: 12px 0; }
+.guide-body details:first-of-type { margin-top: 8px; }
+.guide-body summary { cursor: pointer; font-weight: 700; }
+.guide-body details p { margin: 8px 0 0; color: var(--muted); }
+.guide-cta { margin: 24px 0 0; }
+.nav-short { display: none; }
+
+/* Download grids now hold fewer formats. */
+.ws-actions .export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ws-actions .share-export-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 640px) {
+  .sport-picker { justify-content: flex-start; padding: 12px; }
+  .sp-label { width: 100%; text-align: left; margin-bottom: 2px; }
+  .guide-step { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .nav-long { display: none; }
+  .nav-short { display: inline; }
+}
+@media (max-width: 420px) {
+  /* Small phones: logo mark only, so History / Links / Guide / theme fit on one line. */
+  .brand span { display: none; }
+  .nav-btn { padding: 7px 8px; font-size: 15px; }
+}

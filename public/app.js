@@ -5,6 +5,7 @@ import { SAMPLES, drawSamplePhoto } from "./js/sample.js";
 import { SPORTS, sportOf, scorecardProblems } from "./js/sports.js";
 import { listCards, getCard, saveCard, deleteCard, clearCards } from "./js/store.js";
 import { initThemeToggle } from "./js/theme.js";
+import { sportIconSvg } from "./js/icons.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -44,8 +45,8 @@ function renderSportPicker() {
 /* ---------------- views & routing ---------------- */
 
 function show(view) {
-  for (const v of ["Upload", "Processing", "Workspace", "History", "Links"]) $(`#view${v}`).hidden = v !== view;
-  const navFor = { Upload: "home", History: "history", Links: "links" }[view];
+  for (const v of ["Upload", "Processing", "Workspace", "History", "Links", "Help"]) $(`#view${v}`).hidden = v !== view;
+  const navFor = { Upload: "home", History: "history", Links: "links", Help: "help" }[view];
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.action === navFor));
   window.scrollTo({ top: 0 });
 }
@@ -63,6 +64,7 @@ async function route() {
   }
   if (hash === "#/history") return renderHistory();
   if (hash === "#/links") return renderLinks();
+  if (hash === "#/help") return show("Help");
   show("Upload");
 }
 window.addEventListener("hashchange", route);
@@ -567,6 +569,9 @@ const actions = {
   home: () => { location.hash = ""; show("Upload"); },
   history: () => { location.hash = "#/history"; },
   links: () => { location.hash = "#/links"; },
+  help: () => { location.hash = "#/help"; },
+  browse: () => $("#fileInput").click(),
+  camera: () => $("#cameraInput").click(),
   sample: async () => {
     const pref = getSportPref();
     const sample = SAMPLES[pref === "auto" ? "table_tennis" : pref];
@@ -734,10 +739,10 @@ for (const [key, t] of Object.entries(THEMES)) {
 $("#fileInput").addEventListener("change", (e) => { handleFile(e.target.files[0]); e.target.value = ""; });
 $("#cameraInput").addEventListener("change", (e) => { handleFile(e.target.files[0]); e.target.value = ""; });
 const dz = $("#dropzone");
-dz.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), $("#fileInput").click()));
 ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
 ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, () => dz.classList.remove("drag")));
-dz.addEventListener("drop", (e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); });
+// stopPropagation: the window-level drop handler below would otherwise upload the same file again.
+dz.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); handleFile(e.dataTransfer.files[0]); });
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => {
   e.preventDefault();
@@ -750,6 +755,15 @@ window.addEventListener("paste", (e) => {
 });
 
 initThemeToggle($("#themeToggle"));
+// Sport icons in pills, the guide and anywhere else marked with data-icon.
+$$("[data-icon]").forEach((el) => { el.outerHTML = sportIconSvg(el.dataset.icon); });
+// Guide contents: scroll within the page instead of changing the #/route.
+$(".guide-toc").addEventListener("click", (e) => {
+  const a = e.target.closest("a[href^='#g-']");
+  if (!a) return;
+  e.preventDefault();
+  document.querySelector(a.getAttribute("href"))?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 renderSportPicker();
 updateHistoryCount();
 route();

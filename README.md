@@ -5,7 +5,7 @@ Upload a photo of a **table tennis, padel or pickleball** scorecard. RallySheet 
 1. **A digital copy** you can check and edit, then export as **PDF, Word (.doc), CSV, plain text, Markdown or JSON**.
 2. **A result image ready for social media** (Instagram post 4:5, square 1:1 or story 9:16, all 1080px wide). You can change the headline, message, hashtags and theme, and choose whether to show the photo.
 
-It handles uploads the way imgur does: drag and drop, paste with Ctrl+V, or use the phone camera. Every scorecard is saved on your device, and you can turn any of them into a **public share link** (`/s/<id>`) that anyone can open.
+It handles uploads the way imgur does: **Browse files** and **Take photo** in the middle of the upload card, drag and drop, or paste with Ctrl+V, with a quiet *Try a sample card* link below. A **How to use** page (`#/help`) explains each step in detail. Every scorecard is saved on your device, and you can turn any of them into a **public share link** (`/s/<id>`) that anyone can open.
 
 | Result page (light theme) | Social post |
 |---|---|
@@ -30,14 +30,16 @@ npm start                              # http://localhost:3000
 | Extras | | "Games to" field | Tiebreak box per set, shown as 7-6(5) |
 
 - **Auto-detect by default.** Claude identifies the sport from headings, logos, league names and the shape of the scores, and returns a confidence level. When it isn't sure (for example, a bare grid of 11-point games), the review screen asks "Is this pickleball?" with one-tap answers.
-- **Optional picker.** The upload screen has *Auto-detect · Table tennis · Padel · Pickleball* chips. A chosen sport is sent to Claude as a hint, and the choice is remembered on the device. "Try a sample card" shows the chosen sport's demo.
+- **Optional picker.** Small pills with sport icons sit at the top of the upload card: *Auto-detect · Table tennis · Padel · Pickleball*. A chosen sport is sent to Claude as a hint, and the choice is remembered on the device. "Try a sample card" shows the chosen sport's demo.
 - **Review.** The sport can be changed at any time. Table headings, tiebreak boxes, validation, export columns and default hashtags all follow it. Scores that break the sport's rules get a red outline and a line in "Double-check these".
-- **Social card.** Each sport has its own faint court drawing (table, padel court with glass walls, pickleball court with the kitchen), its name in the top line, "SET BY SET" chips for padel, and doubles pairs on two lines.
+- **Social card.** A sport icon badge sits next to the top line and a large faint sport watermark fills the lower corner, so the sport reads at a glance. Each sport also has its own faint court drawing (table, padel court with glass walls, pickleball court with the kitchen), its name in the top line, "SET BY SET" chips for padel, and doubles pairs on two lines.
 - Cards saved before multi-sport support open as table tennis.
 
 | Padel | Pickleball |
 |---|---|
 | ![Padel social card](docs/social-padel.png) | ![Pickleball social card](docs/social-pickleball.png) |
+
+Sport icons are defined once as SVG path data in `public/js/icons.js` and used both as inline SVG (pills, guide) and on the canvas (via `Path2D`).
 
 The rules live in `public/js/sports.js` and are shared by the browser, the exports and the server.
 
@@ -45,7 +47,7 @@ The rules live in `public/js/sports.js` and are shared by the browser, the expor
 
 Both tabs of a scorecard (**Digital copy** and **Social image**) sit above the same two cards, so the page reads the same whichever tab is open:
 
-- **Download** saves files to this device: the social image as a PNG (in the size chosen on the Social image tab) and documents (PDF, Word, CSV, Text, Markdown, JSON), plus "Copy as text".
+- **Download** saves files to this device: the social image as a PNG (in the size chosen on the Social image tab) and documents (PDF, Word, CSV, JSON), plus "Copy as text". Text and Markdown exporters exist in `exporters.js` but are hidden for now.
 - **Share** is for other people: create and manage the public link (copy, open, WhatsApp, update after edits, stop sharing), and "Share image…" to post the image to Instagram or other apps.
 
 When a link exists, a "Public link live" pill in the header jumps to the Share card. It changes to "Public link needs update" after edits.

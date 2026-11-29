@@ -23,6 +23,7 @@
       <button class="nav-btn" data-action="home">Upload</button>
       <button class="nav-btn" data-action="history">History <span class="count" id="historyCount" hidden></span></button>
       <button class="nav-btn" data-action="links">Links <span class="count" id="linksCount" hidden></span></button>
+      <button class="nav-btn" data-action="help"><span class="nav-long">How to use</span><span class="nav-short">Guide</span></button>
       <button class="theme-btn" id="themeToggle" type="button"></button>
     </nav>
   </header>
@@ -36,39 +37,45 @@
         <p class="lede">Upload a photo of any league or match scorecard. We work out the sport and read it, you check it, then download a clean PDF, post the result to Instagram or send round a link.</p>
       </div>
 
-      <label class="dropzone" id="dropzone" tabindex="0">
+      <div class="dropzone" id="dropzone">
         <input type="file" id="fileInput" accept="image/*" hidden />
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
         <div class="dz-inner">
-          <div class="dz-icon" aria-hidden="true">
-            <svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="24" y1="10" x2="24" y2="38" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><circle cx="33" cy="20" r="3.5" fill="var(--ball)"/></svg>
+          <div class="sport-picker" role="radiogroup" aria-label="Sport">
+            <span class="sp-label">Sport</span>
+            <button class="sp-chip" role="radio" data-sport-pick="auto"><span data-icon="auto"></span>Auto-detect</button>
+            <button class="sp-chip" role="radio" data-sport-pick="table_tennis"><span data-icon="table_tennis"></span>Table tennis</button>
+            <button class="sp-chip" role="radio" data-sport-pick="padel"><span data-icon="padel"></span>Padel</button>
+            <button class="sp-chip" role="radio" data-sport-pick="pickleball"><span data-icon="pickleball"></span>Pickleball</button>
           </div>
-          <p class="dz-title">Drop a scorecard photo here</p>
-          <p class="dz-sub">or <span class="link">browse</span> · paste with <kbd>Ctrl</kbd>+<kbd>V</kbd> · JPEG, PNG, WebP</p>
+
+          <div class="dz-body">
+            <div class="dz-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="24" y1="10" x2="24" y2="38" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><circle cx="33" cy="20" r="3.5" fill="var(--ball)"/></svg>
+            </div>
+            <p class="dz-title">Drop a scorecard photo here</p>
+            <p class="dz-sub">or paste with <kbd>Ctrl</kbd>+<kbd>V</kbd> · JPEG, PNG or WebP</p>
+            <div class="dz-actions">
+              <button class="btn" type="button" data-action="browse">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                Browse files
+              </button>
+              <button class="btn btn-ghost" type="button" data-action="camera">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                Take photo
+              </button>
+            </div>
+            <p class="dz-sample">No scorecard to hand? <button class="link" type="button" data-action="sample">Try a sample card</button></p>
+          </div>
         </div>
-      </label>
-
-      <div class="sport-picker" role="radiogroup" aria-label="Sport">
-        <span class="sp-label">Sport</span>
-        <button class="sp-chip" role="radio" data-sport-pick="auto">✨ Auto-detect</button>
-        <button class="sp-chip" role="radio" data-sport-pick="table_tennis">Table tennis</button>
-        <button class="sp-chip" role="radio" data-sport-pick="padel">Padel</button>
-        <button class="sp-chip" role="radio" data-sport-pick="pickleball">Pickleball</button>
-      </div>
-
-      <div class="upload-actions">
-        <label class="btn btn-ghost camera-btn">
-          <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-          Take photo
-        </label>
-        <button class="btn btn-ghost" data-action="sample">Try a sample card</button>
       </div>
 
       <ol class="steps">
         <li><span>1</span><div><b>Upload</b><p>Any angle, any lighting, handwriting too. The sport is detected for you.</p></div></li>
         <li><span>2</span><div><b>Review</b><p>Every name and score is editable. Hard-to-read or impossible scores are flagged.</p></div></li>
-        <li><span>3</span><div><b>Download &amp; share</b><p>PDF, Word, CSV or text, a 1080px image for Instagram, and a public link to send round the club.</p></div></li>
+        <li><span>3</span><div><b>Download &amp; share</b><p>PDF, Word or CSV, a 1080px image for Instagram, and a public link to send round the club.</p></div></li>
       </ol>
+      <p class="guide-link"><button class="link" type="button" data-action="help">Read the full guide: how to get the best results →</button></p>
     </section>
 
     <!-- ======== PROCESSING ======== -->
@@ -208,8 +215,6 @@
                 <button class="exp" data-export="pdf"><b>PDF</b><span>Print-ready</span></button>
                 <button class="exp" data-export="doc"><b>Word</b><span>.doc</span></button>
                 <button class="exp" data-export="csv"><b>CSV</b><span>Spreadsheets</span></button>
-                <button class="exp" data-export="txt"><b>Text</b><span>.txt</span></button>
-                <button class="exp" data-export="md"><b>Markdown</b><span>.md</span></button>
                 <button class="exp" data-export="json"><b>JSON</b><span>Raw data</span></button>
               </div>
               <div class="row-gap export-foot">
@@ -274,6 +279,143 @@
       <p class="muted links-intro">Everyone with one of these links can see that scorecard. Update a link after editing, or stop sharing to take the page down.</p>
       <div class="link-list" id="linkList"></div>
       <p class="empty" id="linksEmpty" hidden>No public links yet. Open a scorecard and use <b>Share → Create public link</b>.</p>
+    </section>
+
+    <!-- ======== HOW TO USE ======== -->
+    <section id="viewHelp" class="view guide" hidden>
+      <div class="guide-hero">
+        <p class="eyebrow">How to use RallySheet</p>
+        <h2>From a paper scorecard to a shared result in a couple of minutes</h2>
+        <p class="lede">RallySheet reads photos of table tennis, padel and pickleball scorecards, lets you check every score, then gives you a clean document, an image for social media and a link you can send to anyone.</p>
+      </div>
+
+      <nav class="guide-toc" aria-label="On this page">
+        <a href="#g-photo">1. Take the photo</a>
+        <a href="#g-sport">2. Pick the sport</a>
+        <a href="#g-review">3. Review the scores</a>
+        <a href="#g-image">4. Make the social image</a>
+        <a href="#g-download">5. Download</a>
+        <a href="#g-share">6. Share a link</a>
+        <a href="#g-sports">Scoring rules</a>
+        <a href="#g-faq">Questions</a>
+      </nav>
+
+      <article class="guide-body">
+        <section class="card guide-step" id="g-photo">
+          <span class="g-num">1</span>
+          <div>
+            <h3>Take or upload the photo</h3>
+            <p>On the home page, use <b>Take photo</b> on your phone, <b>Browse files</b> to pick a picture you already have, drag a photo onto the card, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
+            <ul class="g-tips">
+              <li><b>Fill the frame</b> with the whole sheet, including the header with team names, date and competition.</li>
+              <li><b>Shoot from above</b> and keep the sheet flat. A slight angle is fine; heavy folds and shadows across numbers are not.</li>
+              <li><b>Use good light.</b> Avoid flash glare on glossy sheets, and turn the sheet so writing reads the right way up.</li>
+              <li>One sheet per photo. Large phone photos are fine: they are shrunk automatically before upload.</li>
+            </ul>
+            <p class="muted">Reading usually takes 5–20 seconds. Want to look around first? <button class="link" type="button" data-action="sample">Try a sample card</button>.</p>
+          </div>
+        </section>
+
+        <section class="card guide-step" id="g-sport">
+          <span class="g-num">2</span>
+          <div>
+            <h3>Pick the sport, or let it be detected</h3>
+            <p>The small pills at the top of the upload card choose the sport. Leave it on <b>Auto-detect</b> and RallySheet works it out from headings, logos, league names and the shape of the scores.</p>
+            <div class="g-pills">
+              <span class="sp-chip small"><span data-icon="auto"></span>Auto-detect</span>
+              <span class="sp-chip small"><span data-icon="table_tennis"></span>Table tennis</span>
+              <span class="sp-chip small"><span data-icon="padel"></span>Padel</span>
+              <span class="sp-chip small"><span data-icon="pickleball"></span>Pickleball</span>
+            </div>
+            <p>Picking a sport yourself helps with plain grids of numbers that could belong to more than one sport. Your choice is remembered on this device. If detection isn't sure, the review screen shows a <b>Check the sport</b> box with one-tap answers, and you can change the sport at any time.</p>
+          </div>
+        </section>
+
+        <section class="card guide-step" id="g-review">
+          <span class="g-num">3</span>
+          <div>
+            <h3>Review and fix the scores</h3>
+            <p>The <b>Digital copy</b> tab shows everything that was read. Every field is editable: title, competition, date, venue, team names, players and each game or set.</p>
+            <ul class="g-tips">
+              <li><b>Double-check these</b> (under the photo) lists values that were hard to read and scores that break the sport's rules.</li>
+              <li>Scores that can't be right, like 11-10 in table tennis or 7-3 in padel, get a <b>red outline</b>. Hover over one to see why.</li>
+              <li><b>Padel:</b> each set has a small <i>tb</i> box for the tiebreak points of the side that lost it, shown as 7-6(5).</li>
+              <li><b>Pickleball:</b> set <b>Games to</b> to 11, 15 or 21 so validation uses the right target.</li>
+              <li><b>Recalculate totals</b> rebuilds games/sets won, each match winner and the overall result from the scores you see.</li>
+              <li>Use <b>+ Match</b> for a missed row and <b>×</b> to delete one. Changes save automatically on this device.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card guide-step" id="g-image">
+          <span class="g-num">4</span>
+          <div>
+            <h3>Make the social image</h3>
+            <p>Open the <b>Social image</b> tab for a ready-made result graphic. Every change shows straight away in the preview.</p>
+            <ul class="g-tips">
+              <li><b>Size:</b> Post 4:5 (best for the Instagram feed), Square, or Story 9:16.</li>
+              <li><b>Headline, message and hashtags:</b> add a line like "Top of the table!". Hashtags default to the sport's usual tags.</li>
+              <li><b>Colours:</b> five presets. The sport's icon and court drawing are added automatically.</li>
+              <li>Turn the scorecard photo or the game/set scores on or off.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card guide-step" id="g-download">
+          <span class="g-num">5</span>
+          <div>
+            <h3>Download a copy</h3>
+            <p>The <b>Download</b> card under both tabs saves files to your device:</p>
+            <ul class="g-tips">
+              <li><b>PNG image</b> in the size you chose on the Social image tab.</li>
+              <li><b>PDF</b> for printing or club records, optionally with the original photo on a second page.</li>
+              <li><b>Word</b> to edit further, <b>CSV</b> for spreadsheets, <b>JSON</b> for developers.</li>
+              <li><b>Copy as text</b> puts a plain summary on your clipboard, handy for a team chat.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card guide-step" id="g-share">
+          <span class="g-num">6</span>
+          <div>
+            <h3>Share with other people</h3>
+            <p>The <b>Share</b> card is for sending the result to others:</p>
+            <ul class="g-tips">
+              <li><b>Create public link</b> makes a page anyone can open, with no account: the result, match table, social image and photo. It previews nicely in WhatsApp, iMessage and Facebook.</li>
+              <li>After editing a shared card you'll see <b>Public link needs update</b>. Press <b>Update link</b> to publish the changes; the link stays the same.</li>
+              <li><b>Stop sharing</b> takes the page down and deletes its images.</li>
+              <li><b>Share image…</b> sends the picture straight to Instagram or another app on your phone.</li>
+              <li>The <b>Links</b> page in the top bar lists every link you've created, with copy, update and stop-sharing options.</li>
+            </ul>
+            <p class="muted">Links are unlisted: they can't be found by search engines, but anyone you send one to can pass it on.</p>
+          </div>
+        </section>
+
+        <section class="card" id="g-sports">
+          <h3>Scoring rules RallySheet checks</h3>
+          <div class="table-wrap">
+            <table class="guide-table">
+              <thead><tr><th>Sport</th><th>Scored in</th><th>Valid examples</th><th>Flagged</th></tr></thead>
+              <tbody>
+                <tr><td><span data-icon="table_tennis"></span>Table tennis</td><td>Games to 11, win by 2</td><td>11-9, 12-10</td><td>11-10, 9-7</td></tr>
+                <tr><td><span data-icon="padel"></span>Padel</td><td>Sets of games; 7-6 with tiebreak; 10-point match tiebreak</td><td>6-4, 7-5, 7-6(5), 10-8</td><td>6-5, 7-3</td></tr>
+                <tr><td><span data-icon="pickleball"></span>Pickleball</td><td>Games to 11, 15 or 21, win by 2</td><td>11-9, 13-11, 15-12</td><td>11-10</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" id="g-faq">
+          <h3>Questions</h3>
+          <details><summary>Where are my scorecards stored?</summary><p>In this browser on this device (History). They aren't uploaded anywhere unless you create a public link. Clearing your browser data, or <b>Clear all</b> in History, removes them.</p></details>
+          <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by RallySheet. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
+          <details><summary>It misread some numbers. What should I do?</summary><p>Correct them in the Digital copy tab, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
+          <details><summary>Can I use it for other sports?</summary><p>Table tennis, padel and pickleball for now. Cards from other sports are rejected with a message rather than guessed.</p></details>
+          <details><summary>Light or dark?</summary><p>RallySheet follows your device's setting. The button at the right of the top bar switches between system, light and dark.</p></details>
+        </section>
+
+        <p class="guide-cta"><button class="btn" type="button" data-action="home">Upload a scorecard</button></p>
+      </article>
     </section>
   </main>
 

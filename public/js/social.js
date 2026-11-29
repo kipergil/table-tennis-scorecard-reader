@@ -1,6 +1,7 @@
 // Renders an Instagram-ready result card onto a <canvas>.
 import { displayTitle, gameString, isSingleMatch, metaLine, resultString, sides } from "./model.js";
 import { sportOf } from "./sports.js";
+import { drawSportIcon } from "./icons.js";
 
 export const SIZES = {
   post: { w: 1080, h: 1350 },
@@ -12,7 +13,7 @@ export const THEMES = {
   midnight: { name: "Midnight", bg: ["#0b1a2e", "#14325a"], text: "#f3f6fb", muted: "#9db0cc", accent: "#ff7a1a", panel: "rgba(255,255,255,0.06)", line: "rgba(255,255,255,0.14)", onAccent: "#1a0d02" },
   court: { name: "Court", bg: ["#1556a8", "#0d3a78"], text: "#ffffff", muted: "#bcd3f2", accent: "#ffd23f", panel: "rgba(255,255,255,0.09)", line: "rgba(255,255,255,0.55)", onAccent: "#1b1500" },
   ball: { name: "Ball", bg: ["#ff8a2b", "#ff5d0a"], text: "#1d0c00", muted: "#6b2f05", accent: "#ffffff", panel: "rgba(255,255,255,0.20)", line: "rgba(29,12,0,0.18)", onAccent: "#ff5d0a" },
-  paper: { name: "Paper", bg: ["#f6f1e7", "#ebe3d3"], text: "#1a1a1a", muted: "#6f6656", accent: "#d6402b", panel: "rgba(0,0,0,0.045)", line: "rgba(0,0,0,0.12)", onAccent: "#ffffff" },
+  paper: { watermark: 0.04, name: "Paper", bg: ["#f6f1e7", "#ebe3d3"], text: "#1a1a1a", muted: "#6f6656", accent: "#d6402b", panel: "rgba(0,0,0,0.045)", line: "rgba(0,0,0,0.12)", onAccent: "#ffffff" },
   neon: { name: "Neon", bg: ["#0a0a0a", "#161616"], text: "#f5f5f5", muted: "#8f8f8f", accent: "#c6ff3d", panel: "rgba(255,255,255,0.05)", line: "rgba(255,255,255,0.12)", onAccent: "#0a0a0a" },
 };
 
@@ -201,6 +202,15 @@ export function renderSocial(canvas, data, opts) {
   const sport = sportOf(data);
   drawBackground(ctx, W, H, t, sport.court);
 
+  // Large, faint sport watermark in the lower corner so the sport reads at a glance.
+  const wm = Math.round(W * 0.62);
+  ctx.save();
+  ctx.globalAlpha = t.watermark ?? 0.06;
+  ctx.translate(W - wm * 0.42, H - wm * 0.5);
+  ctx.rotate(-0.22);
+  drawSportIcon(ctx, sport.id, -wm / 2, -wm / 2, wm, t.text, t.text);
+  ctx.restore();
+
   const P = 84;
   const story = size === "story";
   const square = size === "square";
@@ -218,15 +228,24 @@ export function renderSocial(canvas, data, opts) {
   }
 
   // Eyebrow (competition · date).
+  // Sport badge (icon in a circle) followed by "SPORT · COMPETITION · DATE".
+  const badge = 58;
+  const badgeTop = y - 40;
+  ctx.fillStyle = t.panel;
+  ctx.beginPath();
+  ctx.arc(P + badge / 2, badgeTop + badge / 2, badge / 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = t.line;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  drawSportIcon(ctx, sport.id, P + badge * 0.19, badgeTop + badge * 0.19, badge * 0.62, t.text, t.accent);
   const meta = [sport.label, metaLine(data)].filter(Boolean).join(" · ").toUpperCase();
-  if (meta) {
-    ctx.font = font(600, 26);
-    ctx.fillStyle = t.accent;
-    ctx.letterSpacing = "4px";
-    ctx.fillText(fitText(ctx, meta, headMaxW), P, y);
-    ctx.letterSpacing = "0px";
-    y += 30;
-  }
+  ctx.font = font(600, 26);
+  ctx.fillStyle = t.accent;
+  ctx.letterSpacing = "4px";
+  ctx.fillText(fitText(ctx, meta, headMaxW - badge - 18), P + badge + 18, badgeTop + badge / 2 + 9);
+  ctx.letterSpacing = "0px";
+  y = badgeTop + badge + 6;
 
   // Headline.
   const head = fitHeadline(ctx, title || displayTitle(data), headMaxW, 3, story ? 104 : square ? 76 : 88, 48);
