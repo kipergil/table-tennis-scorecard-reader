@@ -2,7 +2,8 @@
 // live social image in any size, PNG download, document exports and link sharing.
 import { renderSocial, ensureFonts } from "./js/social.js";
 import { exportAs, toPdf, download } from "./js/exporters.js";
-import { slug } from "./js/model.js";
+import { slug, displayTitle } from "./js/model.js";
+import { initThemeToggle } from "./js/theme.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -49,6 +50,12 @@ async function draw() {
   canvas.hidden = false;
   $("#ogFallback").hidden = true;
   $$(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === social.size));
+  const dims = { post: "Post 4:5 · 1080 × 1350", square: "Square · 1080 × 1080", story: "Story 9:16 · 1080 × 1920" };
+  $("#dlImgSize").textContent = dims[social.size];
+}
+
+function imageBlob() {
+  return new Promise((resolve) => $("#socialCanvas").toBlob(resolve, "image/png"));
 }
 
 document.addEventListener("click", async (e) => {
@@ -74,6 +81,17 @@ document.addEventListener("click", async (e) => {
       if (blob) download(blob, `${slug(share.data)}-${social.size}.png`);
       else toast("Couldn't create the image", true);
     }, "image/png");
+  } else if (action === "shareImage") {
+    await draw();
+    const blob = await imageBlob();
+    if (!blob) return toast("Couldn't create the image", true);
+    const file = new File([blob], `${slug(share.data)}.png`, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: displayTitle(share.data) }); } catch { /* cancelled */ }
+    } else {
+      download(blob, file.name);
+      toast("Sharing isn't supported here, so the image was downloaded");
+    }
   } else if (action === "copyLink") {
     try {
       await navigator.clipboard.writeText(share.url);
@@ -89,6 +107,7 @@ document.addEventListener("click", async (e) => {
 });
 
 if (navigator.share) $('[data-action="nativeShare"]').hidden = false;
+initThemeToggle($("#themeToggle"));
 
 (async () => {
   if (social.showPhoto) photo = await loadPhoto(share.photoUrl);

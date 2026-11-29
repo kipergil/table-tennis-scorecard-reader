@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Rally Sheet — Scorecard Reader</title>
+  <title>RallySheet — Scorecard Reader</title>
   <meta name="description" content="Snap a table tennis, padel or pickleball scorecard. Get a clean digital copy and an Instagram-ready result card." />
   <meta name="theme-color" content="#0b1a2e" />
+  <script>try{var t=localStorage.getItem("rallysheet.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,13 +15,15 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" data-action="home" aria-label="Rally Sheet home">
+    <a class="brand" href="#" data-action="home" aria-label="RallySheet home">
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="currentColor"/><rect x="19" y="20" width="4" height="10" rx="2" transform="rotate(-45 21 25)" fill="currentColor"/><circle cx="26" cy="7" r="3.2" fill="var(--ball)"/></svg>
       <span>Rally<b>Sheet</b></span>
     </a>
     <nav>
       <button class="nav-btn" data-action="home">Upload</button>
       <button class="nav-btn" data-action="history">History <span class="count" id="historyCount" hidden></span></button>
+      <button class="nav-btn" data-action="links">Links <span class="count" id="linksCount" hidden></span></button>
+      <button class="theme-btn" id="themeToggle" type="button"></button>
     </nav>
   </header>
 
@@ -28,9 +31,9 @@
     <!-- ======== UPLOAD ======== -->
     <section id="viewUpload" class="view">
       <div class="hero">
-        <p class="eyebrow">Table tennis · Padel · Pickleball</p>
+        <p class="eyebrow">Scorecards for table tennis, padel &amp; pickleball</p>
         <h1>Snap the sheet.<br /><em>Share the result.</em></h1>
-        <p class="lede">Upload a photo of any league or match scorecard. We work out the sport and read it, you check it, then export a clean PDF or a post ready for Instagram.</p>
+        <p class="lede">Upload a photo of any league or match scorecard. We work out the sport and read it, you check it, then download a clean PDF, post the result to Instagram or send round a link.</p>
       </div>
 
       <label class="dropzone" id="dropzone" tabindex="0">
@@ -63,8 +66,8 @@
 
       <ol class="steps">
         <li><span>1</span><div><b>Upload</b><p>Any angle, any lighting, handwriting too. The sport is detected for you.</p></div></li>
-        <li><span>2</span><div><b>Review</b><p>Every name and point is editable. Hard-to-read cells are flagged.</p></div></li>
-        <li><span>3</span><div><b>Export &amp; share</b><p>PDF, Word, CSV or text, plus a 1080px post for Instagram.</p></div></li>
+        <li><span>2</span><div><b>Review</b><p>Every name and score is editable. Hard-to-read or impossible scores are flagged.</p></div></li>
+        <li><span>3</span><div><b>Download &amp; share</b><p>PDF, Word, CSV or text, a 1080px image for Instagram, and a public link to send round the club.</p></div></li>
       </ol>
     </section>
 
@@ -75,7 +78,7 @@
         <div class="proc-text">
           <div class="rally" aria-hidden="true"><i></i></div>
           <h2 id="procTitle">Reading your scorecard…</h2>
-          <p id="procStatus">Finding players, games and points.</p>
+          <p id="procStatus">Finding the sport, players and scores.</p>
         </div>
       </div>
     </section>
@@ -88,14 +91,11 @@
           <h2 id="wsTitle">Untitled match</h2>
         </div>
         <div class="row-gap">
+          <button class="live-pill" id="sharePill" data-action="gotoShare" hidden><i></i><span>Public link live</span></button>
           <div class="tabs" role="tablist">
             <button role="tab" class="tab active" data-tab="digital" aria-selected="true">Digital copy</button>
-            <button role="tab" class="tab" data-tab="social" aria-selected="false">Social post</button>
+            <button role="tab" class="tab" data-tab="social" aria-selected="false">Social image</button>
           </div>
-          <button class="btn share-btn" data-action="openShare" id="shareLinkBtn">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-            <span>Share link</span>
-          </button>
         </div>
       </div>
 
@@ -120,97 +120,137 @@
           </div>
         </aside>
 
-        <!-- Digital tab -->
-        <div class="ws-panel" id="panelDigital">
-          <div class="card">
-            <div class="fields">
-              <label class="f"><span>Sport</span>
-                <select data-bind="sport">
-                  <option value="table_tennis">Table tennis</option><option value="padel">Padel</option>
-                  <option value="pickleball">Pickleball</option>
-                </select>
-              </label>
-              <label class="f f-span3"><span>Title</span><input data-bind="title" /></label>
-              <label class="f"><span>Competition</span><input data-bind="competition" /></label>
-              <label class="f"><span>Date</span><input data-bind="date" /></label>
-              <label class="f"><span>Venue</span><input data-bind="venue" /></label>
-              <label class="f"><span>Format</span>
-                <select data-bind="format">
-                  <option value="team">Team match</option><option value="singles">Singles</option>
-                  <option value="doubles">Doubles</option><option value="unknown">Other</option>
-                </select>
-              </label>
-              <label class="f" id="fPointsTo" hidden><span>Games to</span>
-                <select data-bind="points_to">
-                  <option value="0">Not sure</option><option value="11">11 points</option>
-                  <option value="15">15 points</option><option value="21">21 points</option>
-                </select>
-              </label>
+        <div class="ws-main">
+          <!-- Digital tab -->
+          <div class="ws-panel" id="panelDigital">
+            <div class="card">
+              <div class="fields">
+                <label class="f"><span>Sport</span>
+                  <select data-bind="sport">
+                    <option value="table_tennis">Table tennis</option><option value="padel">Padel</option>
+                    <option value="pickleball">Pickleball</option>
+                  </select>
+                </label>
+                <label class="f f-span3"><span>Title</span><input data-bind="title" /></label>
+                <label class="f"><span>Competition</span><input data-bind="competition" /></label>
+                <label class="f"><span>Date</span><input data-bind="date" /></label>
+                <label class="f"><span>Venue</span><input data-bind="venue" /></label>
+                <label class="f"><span>Format</span>
+                  <select data-bind="format">
+                    <option value="team">Team match</option><option value="singles">Singles</option>
+                    <option value="doubles">Doubles</option><option value="unknown">Other</option>
+                  </select>
+                </label>
+                <label class="f" id="fPointsTo" hidden><span>Games to</span>
+                  <select data-bind="points_to">
+                    <option value="0">Not sure</option><option value="11">11 points</option>
+                    <option value="15">15 points</option><option value="21">21 points</option>
+                  </select>
+                </label>
+              </div>
+              <div class="scoreline">
+                <input class="team" data-bind="home_team" placeholder="Home team" aria-label="Home team" />
+                <input class="num" data-bind="home_score" inputmode="numeric" aria-label="Home score" />
+                <span class="dash">–</span>
+                <input class="num" data-bind="away_score" inputmode="numeric" aria-label="Away score" />
+                <input class="team right" data-bind="away_team" placeholder="Away team" aria-label="Away team" />
+              </div>
             </div>
-            <div class="scoreline">
-              <input class="team" data-bind="home_team" placeholder="Home" aria-label="Home team" />
-              <input class="num" data-bind="home_score" inputmode="numeric" aria-label="Home score" />
-              <span class="dash">–</span>
-              <input class="num" data-bind="away_score" inputmode="numeric" aria-label="Away score" />
-              <input class="team right" data-bind="away_team" placeholder="Away" aria-label="Away team" />
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Matches</h3>
+                <div class="row-gap">
+                  <button class="btn btn-small btn-ghost" data-action="recalc" title="Recompute winners and the overall score from the scores entered">Recalculate totals</button>
+                  <button class="btn btn-small btn-ghost" data-action="addMatch">+ Match</button>
+                </div>
+              </div>
+              <div class="table-wrap"><table class="matches" id="matchTable"></table></div>
+              <label class="f f-wide notes"><span>Notes</span><textarea data-bind="notes" rows="2"></textarea></label>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <h3>Matches</h3>
-              <div class="row-gap">
-                <button class="btn btn-small btn-ghost" data-action="recalc" title="Recompute games won, winners and overall score from the points">Recalculate totals</button>
-                <button class="btn btn-small btn-ghost" data-action="addMatch">+ Match</button>
+          <!-- Social tab -->
+          <div class="ws-panel" id="panelSocial" hidden>
+            <div class="card social">
+              <div class="canvas-stage"><canvas id="socialCanvas" width="1080" height="1350" aria-label="Social image preview"></canvas></div>
+              <div class="controls">
+                <div class="seg" role="radiogroup" aria-label="Size">
+                  <button class="seg-btn active" data-size="post">Post 4:5</button>
+                  <button class="seg-btn" data-size="square">Square</button>
+                  <button class="seg-btn" data-size="story">Story 9:16</button>
+                </div>
+                <label class="f f-wide"><span>Headline</span><input id="sTitle" maxlength="60" /></label>
+                <label class="f f-wide"><span>Message</span><textarea id="sMessage" rows="2" maxlength="140" placeholder="Great team effort tonight!"></textarea></label>
+                <label class="f f-wide"><span>Footer / hashtags</span><input id="sFooter" maxlength="60" /></label>
+                <div class="f f-wide"><span>Colours</span>
+                  <div class="swatches" id="themeSwatches"></div>
+                </div>
+                <div class="toggles">
+                  <label class="check"><input type="checkbox" id="sPhoto" checked /> Show scorecard photo</label>
+                  <label class="check"><input type="checkbox" id="sGames" checked /> <span id="sGamesLabel">Show game scores</span></label>
+                </div>
               </div>
             </div>
-            <div class="table-wrap"><table class="matches" id="matchTable"></table></div>
-            <label class="f f-wide notes"><span>Notes</span><textarea data-bind="notes" rows="2"></textarea></label>
           </div>
 
-          <div class="card export">
-            <h3>Export</h3>
-            <div class="export-grid">
-              <button class="exp" data-export="pdf"><b>PDF</b><span>Print-ready</span></button>
-              <button class="exp" data-export="doc"><b>Word</b><span>.doc</span></button>
-              <button class="exp" data-export="csv"><b>CSV</b><span>Spreadsheets</span></button>
-              <button class="exp" data-export="txt"><b>Text</b><span>.txt</span></button>
-              <button class="exp" data-export="md"><b>Markdown</b><span>.md</span></button>
-              <button class="exp" data-export="json"><b>JSON</b><span>Raw data</span></button>
-            </div>
-            <div class="row-gap export-foot">
-              <label class="check"><input type="checkbox" id="pdfPhoto" checked /> Attach original photo to PDF</label>
-              <button class="btn btn-small" data-action="copyText">Copy as text</button>
-            </div>
-          </div>
-        </div>
+          <!-- Shared by both tabs: saving files vs. sharing with other people -->
+          <div class="ws-actions">
+            <section class="card action-card" id="downloadCard" aria-labelledby="downloadTitle">
+              <div class="ac-head">
+                <span class="ac-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <div><h3 id="downloadTitle">Download</h3><p class="muted">Save a copy to this device.</p></div>
+              </div>
+              <p class="ac-label">Social image</p>
+              <button class="exp exp-wide" data-action="downloadImage"><b>PNG image</b><span id="dlImgSize">Post 4:5 · 1080 × 1350</span></button>
+              <p class="ac-label">Documents</p>
+              <div class="export-grid">
+                <button class="exp" data-export="pdf"><b>PDF</b><span>Print-ready</span></button>
+                <button class="exp" data-export="doc"><b>Word</b><span>.doc</span></button>
+                <button class="exp" data-export="csv"><b>CSV</b><span>Spreadsheets</span></button>
+                <button class="exp" data-export="txt"><b>Text</b><span>.txt</span></button>
+                <button class="exp" data-export="md"><b>Markdown</b><span>.md</span></button>
+                <button class="exp" data-export="json"><b>JSON</b><span>Raw data</span></button>
+              </div>
+              <div class="row-gap export-foot">
+                <label class="check"><input type="checkbox" id="pdfPhoto" checked /> Attach photo to PDF</label>
+                <button class="link" data-action="copyText">Copy as text</button>
+              </div>
+            </section>
 
-        <!-- Social tab -->
-        <div class="ws-panel" id="panelSocial" hidden>
-          <div class="social">
-            <div class="canvas-stage"><canvas id="socialCanvas" width="1080" height="1350" aria-label="Social media preview"></canvas></div>
-            <div class="card controls">
-              <div class="seg" role="radiogroup" aria-label="Size">
-                <button class="seg-btn active" data-size="post">Post 4:5</button>
-                <button class="seg-btn" data-size="square">Square</button>
-                <button class="seg-btn" data-size="story">Story 9:16</button>
+            <section class="card action-card" id="shareCard" aria-labelledby="shareTitle">
+              <div class="ac-head">
+                <span class="ac-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+                <div><h3 id="shareTitle">Share</h3><p class="muted">Send the result to other people.</p></div>
               </div>
-              <label class="f f-wide"><span>Headline</span><input id="sTitle" maxlength="60" /></label>
-              <label class="f f-wide"><span>Message</span><textarea id="sMessage" rows="2" maxlength="140" placeholder="Great team effort tonight!"></textarea></label>
-              <label class="f f-wide"><span>Footer / hashtags</span><input id="sFooter" maxlength="60" placeholder="#tabletennis #pingpong" /></label>
-              <div class="f f-wide"><span>Theme</span>
-                <div class="swatches" id="themeSwatches"></div>
+
+              <p class="ac-label">Public link</p>
+              <div id="sdIntro">
+                <p class="ac-text">A page anyone can open, with no account: the result, match table, social image and photo. It previews nicely in WhatsApp and iMessage.</p>
+                <button class="btn" data-action="createShare" id="sdCreate">Create public link</button>
               </div>
-              <div class="toggles">
-                <label class="check"><input type="checkbox" id="sPhoto" checked /> Show card photo</label>
-                <label class="check"><input type="checkbox" id="sGames" checked /> Show game scores</label>
+              <div id="sdLinked" hidden>
+                <div class="sd-status"><span class="live-dot"></span><span id="sdStatusText">Live</span><span class="muted" id="sdMeta"></span></div>
+                <div class="sd-url">
+                  <input id="sdUrl" readonly aria-label="Public link" />
+                  <button class="btn btn-small" data-action="copyShareLink">Copy</button>
+                </div>
+                <div class="row-gap">
+                  <a class="btn btn-ghost btn-small" id="sdOpen" target="_blank" rel="noopener">Open</a>
+                  <a class="btn btn-ghost btn-small" id="sdWhatsApp" target="_blank" rel="noopener">WhatsApp</a>
+                  <button class="btn btn-ghost btn-small" data-action="nativeShareLink" id="sdNative" hidden>More…</button>
+                </div>
+                <div class="sd-stale" id="sdStale" hidden>
+                  <span>You've edited this since sharing.</span>
+                  <button class="btn btn-small" data-action="updateShare">Update link</button>
+                </div>
+                <button class="link danger sd-stop" data-action="deleteShare">Stop sharing</button>
               </div>
-              <div class="row-gap">
-                <button class="btn" data-action="downloadImage">Download PNG</button>
-                <button class="btn btn-ghost" data-action="shareImage" id="shareBtn">Share…</button>
-              </div>
-              <p class="hint">Tip: on your phone, “Share…” sends the image straight to Instagram.</p>
-            </div>
+
+              <p class="ac-label">Post the image</p>
+              <p class="ac-text">Send the social image straight to Instagram, WhatsApp or another app.</p>
+              <button class="btn btn-ghost" data-action="shareImage">Share image…</button>
+            </section>
           </div>
         </div>
       </div>
@@ -225,36 +265,17 @@
       <div class="gallery" id="gallery"></div>
       <p class="empty" id="galleryEmpty">Nothing here yet. Upload a scorecard to get started.</p>
     </section>
+
+    <!-- ======== PUBLIC LINKS ======== -->
+    <section id="viewLinks" class="view" hidden>
+      <div class="ws-head">
+        <div><p class="eyebrow">Created on this device</p><h2>Public links</h2></div>
+      </div>
+      <p class="muted links-intro">Everyone with one of these links can see that scorecard. Update a link after editing, or stop sharing to take the page down.</p>
+      <div class="link-list" id="linkList"></div>
+      <p class="empty" id="linksEmpty" hidden>No public links yet. Open a scorecard and use <b>Share → Create public link</b>.</p>
+    </section>
   </main>
-
-  <dialog id="shareDialog" class="share-dialog" aria-labelledby="shareDialogTitle">
-    <form method="dialog" class="sd-close"><button class="icon-btn" aria-label="Close">×</button></form>
-    <h3 id="shareDialogTitle">Public link</h3>
-
-    <div id="sdIntro">
-      <p class="muted">Create a link anyone can open, with no account needed. It shows the result, your social image, the match table and the original photo, and it previews nicely in WhatsApp, iMessage and Facebook.</p>
-      <p class="sd-note">Only people with the link can see it. You can update or remove it at any time from this device.</p>
-      <button class="btn" data-action="createShare" id="sdCreate">Create public link</button>
-    </div>
-
-    <div id="sdLinked" hidden>
-      <div class="sd-url">
-        <input id="sdUrl" readonly aria-label="Share link" />
-        <button class="btn btn-small" data-action="copyShareLink">Copy</button>
-      </div>
-      <div class="row-gap">
-        <a class="btn btn-ghost btn-small" id="sdOpen" target="_blank" rel="noopener">Open page</a>
-        <button class="btn btn-ghost btn-small" data-action="nativeShareLink" id="sdNative" hidden>Share…</button>
-        <a class="btn btn-ghost btn-small" id="sdWhatsApp" target="_blank" rel="noopener">WhatsApp</a>
-      </div>
-      <div class="sd-stale" id="sdStale" hidden>
-        <span>You've made changes since sharing.</span>
-        <button class="btn btn-small" data-action="updateShare">Update link</button>
-      </div>
-      <p class="sd-meta muted" id="sdMeta"></p>
-      <button class="link danger" data-action="deleteShare">Stop sharing</button>
-    </div>
-  </dialog>
 
   <dialog id="zoomDialog"><img id="zoomImg" alt="Scorecard full size" /><form method="dialog"><button class="btn btn-small">Close</button></form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -4,6 +4,7 @@ import { renderSocial, ensureFonts, THEMES } from "./js/social.js";
 import { SAMPLES, drawSamplePhoto } from "./js/sample.js";
 import { SPORTS, sportOf, scorecardProblems } from "./js/sports.js";
 import { listCards, getCard, saveCard, deleteCard, clearCards } from "./js/store.js";
+import { initThemeToggle } from "./js/theme.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -43,12 +44,14 @@ function renderSportPicker() {
 /* ---------------- views & routing ---------------- */
 
 function show(view) {
-  for (const v of ["Upload", "Processing", "Workspace", "History"]) $(`#view${v}`).hidden = v !== view;
-  $$(".nav-btn").forEach((b) => b.classList.toggle("active", (b.dataset.action === "history") === (view === "History")));
+  for (const v of ["Upload", "Processing", "Workspace", "History", "Links"]) $(`#view${v}`).hidden = v !== view;
+  const navFor = { Upload: "home", History: "history", Links: "links" }[view];
+  $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.action === navFor));
   window.scrollTo({ top: 0 });
 }
 
 async function route() {
+  await flushSave();
   const hash = location.hash;
   if (hash.startsWith("#/card/")) {
     const id = hash.slice(7);
@@ -59,6 +62,7 @@ async function route() {
     return;
   }
   if (hash === "#/history") return renderHistory();
+  if (hash === "#/links") return renderLinks();
   show("Upload");
 }
 window.addEventListener("hashchange", route);
@@ -173,14 +177,25 @@ async function openCard(card) {
   renderShareState();
   setTab(state.tab);
   show("Workspace");
+  if (state.focusShare) {
+    state.focusShare = false;
+    requestAnimationFrame(focusShareCard);
+  }
 }
 
 let saveTimer;
+// Write any pending edit now (before switching views, so lists see the latest state).
+function flushSave() {
+  if (!saveTimer) return Promise.resolve();
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  return state.card ? saveCard(state.card) : Promise.resolve();
+}
 function persist() {
   if (!state.card) return;
   state.card.updated = Date.now();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => saveCard(state.card), 400);
+  saveTimer = setTimeout(() => { saveTimer = null; saveCard(state.card); }, 400);
   renderShareState();
 }
 
@@ -193,9 +208,11 @@ function shareIsStale(card) {
 function renderShareState() {
   const card = state.card;
   if (!card) return;
-  const btn = $("#shareLinkBtn");
-  btn.classList.toggle("is-shared", !!card.share);
-  $("span", btn).textContent = card.share ? (shareIsStale(card) ? "Update link" : "Shared") : "Share link";
+  const stale = shareIsStale(card);
+  const pill = $("#sharePill");
+  pill.hidden = !card.share;
+  pill.classList.toggle("stale", !!stale);
+  $("span", pill).textContent = stale ? "Public link needs update" : "Public link live";
   $("#sdIntro").hidden = !!card.share;
   $("#sdLinked").hidden = !card.share;
   if (card.share) {
@@ -204,8 +221,9 @@ function renderShareState() {
     $("#sdOpen").href = url;
     $("#sdWhatsApp").href = `https://wa.me/?text=${encodeURIComponent(`${displayTitle(card.data)} ${url}`)}`;
     $("#sdNative").hidden = !navigator.share;
-    $("#sdStale").hidden = !shareIsStale(card);
-    $("#sdMeta").textContent = `Last updated ${new Date(card.share.syncedAt).toLocaleString()}`;
+    $("#sdStale").hidden = !stale;
+    $("#sdStatusText").textContent = stale ? "Live · out of date" : "Live";
+    $("#sdMeta").textContent = `· updated ${timeAgo(card.share.syncedAt)}`;
   }
 }
 
@@ -243,6 +261,16 @@ async function markShared(share) {
   state.card.share = share;
   await saveCard(state.card);
   renderShareState();
+  updateHistoryCount();
+}
+
+function timeAgo(ts) {
+  const mins = Math.round((Date.now() - ts) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return new Date(ts).toLocaleDateString();
 }
 
 /* ---------------- editor ---------------- */
@@ -375,6 +403,12 @@ function syncSocialControls() {
   $("#sGames").checked = s.showGames;
   $$(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === s.size));
   $$(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === s.theme));
+  // Labels that depend on the sport and the chosen image size.
+  const sport = sportOf(state.card.data);
+  $("#sGamesLabel").textContent = `Show ${sport.unit.toLowerCase()} scores`;
+  $("#sFooter").placeholder = sport.hashtags;
+  const dims = { post: "Post 4:5 · 1080 × 1350", square: "Square · 1080 × 1080", story: "Story 9:16 · 1080 × 1920" };
+  $("#dlImgSize").textContent = dims[s.size];
 }
 
 let drawQueued = false;
@@ -419,10 +453,79 @@ function setTab(tab) {
 /* ---------------- history ---------------- */
 
 async function updateHistoryCount() {
-  const n = (await listCards()).length;
-  const el = $("#historyCount");
-  el.hidden = !n;
-  el.textContent = n;
+  const cards = await listCards();
+  const set = (id, n) => { const el = $(id); el.hidden = !n; el.textContent = n; };
+  set("#historyCount", cards.length);
+  set("#linksCount", cards.filter((c) => c.share).length);
+}
+
+/* ---------------- public links (manage shares) ---------------- */
+
+async function renderLinks() {
+  const shared = (await listCards()).filter((c) => c.share);
+  const list = $("#linkList");
+  list.innerHTML = "";
+  $("#linksEmpty").hidden = shared.length > 0;
+  for (const c of shared) {
+    const d = c.data;
+    const stale = c.updated > c.share.syncedAt;
+    const row = document.createElement("div");
+    row.className = "link-row";
+    row.innerHTML = `<img alt="" loading="lazy">
+      <div class="lr-main">
+        <div class="lr-title"></div>
+        <a class="lr-url" target="_blank" rel="noopener"></a>
+        <div class="lr-meta"><span class="lr-badge sport"></span><span class="lr-badge stale" hidden>Edited since sharing</span><span class="lr-when"></span></div>
+      </div>
+      <div class="row-gap">
+        <button class="btn btn-small" data-l="copy">Copy</button>
+        <a class="btn btn-ghost btn-small" data-l="open" target="_blank" rel="noopener">Open</a>
+        <button class="btn btn-ghost btn-small" data-l="edit"></button>
+        <button class="link danger" data-l="stop">Stop sharing</button>
+      </div>`;
+    $("img", row).src = c.thumb;
+    $(".lr-title", row).textContent = displayTitle(d);
+    $(".lr-url", row).textContent = c.share.url.replace(/^https?:\/\//, "");
+    $(".lr-url", row).href = c.share.url;
+    $('[data-l="open"]', row).href = c.share.url;
+    $(".sport", row).textContent = sportOf(d).label;
+    $(".stale", row).hidden = !stale;
+    $(".lr-when", row).textContent = `Updated ${timeAgo(c.share.syncedAt)}`;
+    $('[data-l="edit"]', row).textContent = stale ? "Open to update" : "Edit";
+    row.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-l]");
+      if (!btn) return;
+      if (btn.dataset.l === "copy") {
+        try { await navigator.clipboard.writeText(c.share.url); toast("Link copied"); } catch { toast("Copy not available here", true); }
+      } else if (btn.dataset.l === "edit") {
+        state.focusShare = true;
+        location.hash = `#/card/${c.id}`;
+      } else if (btn.dataset.l === "stop") {
+        if (!confirm("Stop sharing? The link will stop working for everyone.")) return;
+        try {
+          await shareRequest("DELETE", `api/share/${c.share.id}`, null, c.share.token);
+        } catch (err) {
+          if (err.status !== 404) return toast(err.message, true);
+        }
+        c.share = undefined;
+        await saveCard(c);
+        if (state.card?.id === c.id) state.card.share = undefined;
+        toast("Link removed");
+        updateHistoryCount();
+        renderLinks();
+      }
+    });
+    list.appendChild(row);
+  }
+  show("Links");
+}
+
+function focusShareCard() {
+  const card = $("#shareCard");
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.remove("flash");
+  void card.offsetWidth;
+  card.classList.add("flash");
 }
 
 async function renderHistory() {
@@ -463,15 +566,16 @@ async function renderHistory() {
 const actions = {
   home: () => { location.hash = ""; show("Upload"); },
   history: () => { location.hash = "#/history"; },
+  links: () => { location.hash = "#/links"; },
   sample: async () => {
     const pref = getSportPref();
     const sample = SAMPLES[pref === "auto" ? "table_tennis" : pref];
     return createCard(drawSamplePhoto(sample), normalize(structuredClone(sample)));
   },
   zoom: () => $("#zoomDialog").showModal(),
-  recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast("Totals recalculated from game points"); },
+  recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast(`Totals recalculated from the ${sportOf(state.card.data).unit.toLowerCase()} scores`); },
   addMatch: () => { state.card.data.matches.push(emptyMatch()); renderMatches(); persist(); },
-  openShare: () => { renderShareState(); $("#shareDialog").showModal(); },
+  gotoShare: () => focusShareCard(),
   createShare: () =>
     withBusy($("#sdCreate"), async () => {
       const card = state.card;
@@ -645,6 +749,7 @@ window.addEventListener("paste", (e) => {
   if (item) handleFile(item.getAsFile());
 });
 
+initThemeToggle($("#themeToggle"));
 renderSportPicker();
 updateHistoryCount();
 route();

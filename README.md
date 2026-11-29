@@ -7,9 +7,9 @@ Upload a photo of a **table tennis, padel or pickleball** scorecard. RallySheet 
 
 It handles uploads the way imgur does: drag and drop, paste with Ctrl+V, or use the phone camera. Every scorecard is saved on your device, and you can turn any of them into a **public share link** (`/s/<id>`) that anyone can open.
 
-| Digital copy | Social post |
+| Result page (light theme) | Social post |
 |---|---|
-| ![Digital copy](docs/digital-copy.png) | ![Social post](docs/social-post.png) |
+| ![Result page](docs/digital-copy.png) | ![Social post](docs/social-post.png) |
 
 ## Quick start
 
@@ -41,9 +41,24 @@ npm start                              # http://localhost:3000
 
 The rules live in `public/js/sports.js` and are shared by the browser, the exports and the server.
 
+## Result page layout
+
+Both tabs of a scorecard (**Digital copy** and **Social image**) sit above the same two cards, so the page reads the same whichever tab is open:
+
+- **Download** saves files to this device: the social image as a PNG (in the size chosen on the Social image tab) and documents (PDF, Word, CSV, Text, Markdown, JSON), plus "Copy as text".
+- **Share** is for other people: create and manage the public link (copy, open, WhatsApp, update after edits, stop sharing), and "Share image…" to post the image to Instagram or other apps.
+
+When a link exists, a "Public link live" pill in the header jumps to the Share card. It changes to "Public link needs update" after edits.
+
+The **Links** page in the top bar lists every public link created on this device, with copy, open, edit/update and stop-sharing actions.
+
+## Light and dark theme
+
+All colours are CSS variables. The app follows the system theme by default. The button in the top bar cycles **System → Light → Dark**, and the choice is remembered on the device and applied before first paint, so there is no flash. Public share pages use the same theme and toggle. Social images keep their own colour presets, since they are posted elsewhere.
+
 ## Public share links
 
-Click **Share link** on any scorecard to create an unlisted public page at `/s/<id>`. The page shows:
+Use **Share → Create public link** on any scorecard to create an unlisted public page at `/s/<id>`. The page shows:
 
 - the result, your message, the full match table and notes
 - the social image, which visitors can view and download in post, square or story size
@@ -93,6 +108,7 @@ visitors ─────────────── GET /s/<id> ────�
 | `public/js/exporters.js` | PDF / Word / CSV / TXT / MD / JSON |
 | `public/js/model.js` | Data normalisation, totals recalculation, formatting helpers |
 | `public/js/sports.js` | Per-sport labels, scoring rules, validation and formatting |
+| `public/js/theme.js` | Light/dark/system theme toggle |
 | `public/js/store.js` | IndexedDB history |
 
 ### The extraction contract
