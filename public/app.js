@@ -51,7 +51,31 @@ function show(view) {
   window.scrollTo({ top: 0 });
 }
 
+/* ---------------- small-screen menu ---------------- */
+
+function setMenu(open) {
+  $("#mainNav").classList.toggle("open", open);
+  $("#menuBtn").setAttribute("aria-expanded", String(open));
+  $("#menuBtn").setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+$("#menuBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  setMenu(!$("#mainNav").classList.contains("open"));
+});
+// Close on a choice, a tap outside the menu, or Escape.
+document.addEventListener("click", (e) => {
+  if (!$("#mainNav").classList.contains("open") || e.target.closest("#menuBtn")) return;
+  if (e.target.closest("#mainNav .nav-btn") || !e.target.closest("#mainNav")) setMenu(false);
+}, true);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("#mainNav").classList.contains("open")) {
+    setMenu(false);
+    $("#menuBtn").focus();
+  }
+});
+
 async function route() {
+  setMenu(false);
   await flushSave();
   const hash = location.hash;
   if (hash.startsWith("#/card/")) {

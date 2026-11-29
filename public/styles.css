@@ -449,7 +449,7 @@ a.btn { text-decoration: none; }
 }
 
 /* ---------- theme toggle ---------- */
-.theme-btn { width: 38px; height: 38px; margin-left: 6px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); cursor: pointer; }
+.theme-btn { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); cursor: pointer; }
 .theme-btn:hover { border-color: var(--ball); }
 .theme-btn svg { width: 18px; height: 18px; }
 
@@ -505,11 +505,7 @@ a.btn { text-decoration: none; }
 }
 @media (max-width: 640px) {
   .export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .theme-btn { margin-left: 2px; width: 36px; height: 36px; }
-  .nav-btn { padding: 8px 9px; }
-  /* The logo already links home, so drop the Upload item to keep the bar on one line. */
-  nav .nav-btn[data-action="home"] { display: none; }
-  .brand { font-size: 18px; }
+
 }
 
 .sd-stale .btn { flex: none; white-space: nowrap; }
@@ -557,7 +553,6 @@ a.btn { text-decoration: none; }
 .guide-body summary { cursor: pointer; font-weight: 700; }
 .guide-body details p { margin: 8px 0 0; color: var(--muted); }
 .guide-cta { margin: 24px 0 0; }
-.nav-short { display: none; }
 
 /* Download grids now hold fewer formats. */
 .ws-actions .export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -567,11 +562,49 @@ a.btn { text-decoration: none; }
   .sport-picker { justify-content: flex-start; padding: 12px; }
   .sp-label { width: 100%; text-align: left; margin-bottom: 2px; }
   .guide-step { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .nav-long { display: none; }
-  .nav-short { display: inline; }
 }
-@media (max-width: 420px) {
-  /* Small phones: logo mark only, so History / Links / Guide / theme fit on one line. */
-  .brand span { display: none; }
-  .nav-btn { padding: 7px 8px; font-size: 15px; }
+
+/* ---------- top bar: actions + small-screen menu ---------- */
+.top-actions { display: flex; align-items: center; gap: 6px; }
+.menu-btn { display: none; width: 38px; height: 38px; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); cursor: pointer; flex: none; }
+.menu-btn svg { width: 20px; height: 20px; }
+.menu-btn .mb-close { display: none; }
+.menu-btn[aria-expanded="true"] .mb-open { display: none; }
+.menu-btn[aria-expanded="true"] .mb-close { display: block; }
+@media (max-width: 720px) {
+  .menu-btn { display: grid; }
+  #mainNav {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    flex-direction: column; gap: 2px; padding: 8px clamp(16px, 4vw, 40px) 16px;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    box-shadow: 0 24px 40px -24px var(--shadow);
+  }
+  #mainNav.open { display: flex; }
+  #mainNav .nav-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 13px 14px; border-radius: 12px; font-size: 17px; color: var(--text); }
+  #mainNav .nav-btn.active { background: var(--ball-soft); color: var(--accent-text); }
+}
+
+/* ---------- Ko-fi support ---------- */
+:root { --kofi: #29abe0; --kofi-text: #04202c; }
+.kofi-btn { background: var(--kofi); color: var(--kofi-text); white-space: nowrap; }
+.kofi-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; max-width: 960px; margin: 40px auto 0; }
+.guide-body .kofi-card { margin: 18px 0 0; max-width: none; }
+.kofi-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--kofi) 16%, transparent); color: var(--kofi); }
+.kofi-icon svg { width: 28px; height: 28px; }
+.kofi-text h3 { font-size: 18px; margin-bottom: 4px; }
+.kofi-text p { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* ---------- footer ---------- */
+.site-footer { border-top: 1px solid var(--line); background: var(--topbar); }
+.sf-inner { max-width: 1200px; margin: 0 auto; padding: 22px clamp(16px, 4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }
+.sf-brand { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.sf-brand > span:first-child { font-weight: 800; font-size: 17px; }
+.sf-brand b { color: var(--accent-text); }
+.sf-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+.sf-links .link { color: var(--muted); }
+.sf-links .link:hover { color: var(--text); }
+@media (max-width: 640px) {
+  .kofi-card { grid-template-columns: auto minmax(0, 1fr); }
+  .kofi-card .kofi-btn { grid-column: 1 / -1; justify-content: center; }
+  .sf-inner { flex-direction: column; align-items: flex-start; }
 }

@@ -54,6 +54,11 @@ When a link exists, a "Public link live" pill in the header jumps to the Share c
 
 The **Links** page in the top bar lists every public link created on this device, with copy, open, edit/update and stop-sharing actions.
 
+## Navigation and support
+
+- Below 720px the top-bar links fold into a menu button (☰) that opens a full-width dropdown. It closes on a choice, a tap outside or Escape. The theme button stays visible beside it.
+- A footer on every page (app, public share pages, 404) credits **@kipergil** and links to Ko-fi. A "Enjoying RallySheet?" support card sits at the bottom of the upload page and the guide. All links go to https://ko-fi.com/kipergil.
+
 ## Light and dark theme
 
 All colours are CSS variables. The app follows the system theme by default. The button in the top bar cycles **System → Light → Dark**, and the choice is remembered on the device and applied before first paint, so there is no flash. Public share pages use the same theme and toggle. Social images keep their own colour presets, since they are posted elsewhere.
