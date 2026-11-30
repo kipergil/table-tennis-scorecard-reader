@@ -210,6 +210,7 @@ async function openCard(card, step = "choose") {
   renderEditor();
   syncSocialControls();
   renderShareState();
+  setDetails(false); // details start folded away; the pencil by the title opens them
   show("Workspace");
   setStep(step, { replace: true });
 }
@@ -620,6 +621,32 @@ async function renderLinks() {
   show("Links");
 }
 
+// Match details (sport, title, competition, date, venue, format, teams, overall score)
+// stay folded away so the Check step starts with the scores; the pencil opens them.
+function setDetails(open) {
+  $("#detailsCard").hidden = !open;
+  const btn = $("#editDetailsBtn");
+  btn.setAttribute("aria-expanded", String(open));
+  btn.classList.toggle("active", open);
+  btn.setAttribute("aria-label", open ? "Hide match details" : "Edit match details");
+  btn.title = open ? "Hide match details" : "Edit match details";
+}
+
+function toggleDetails() {
+  const open = $("#detailsCard").hidden;
+  if (open && state.step !== "check") goStep("check");
+  setDetails(open);
+  if (open) {
+    const card = $("#detailsCard");
+    requestAnimationFrame(() => {
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      $('[data-bind="title"]').focus({ preventScroll: true });
+    });
+  } else {
+    $("#editDetailsBtn").focus({ preventScroll: true });
+  }
+}
+
 function focusShareCard() {
   goStep("link");
 }
@@ -675,6 +702,7 @@ const actions = {
   recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast(`Totals recalculated from the ${sportOf(state.card.data).unit.toLowerCase()} scores`); },
   addMatch: () => { state.card.data.matches.push(emptyMatch()); renderMatches(); persist(); },
   gotoShare: () => focusShareCard(),
+  toggleDetails: () => toggleDetails(),
   createShare: () =>
     withBusy($("#sdCreate"), async () => {
       const card = state.card;
