@@ -102,23 +102,25 @@
       </div>
     </section>
 
-    <!-- ======== WORKSPACE ======== -->
+    <!-- ======== WORKSPACE: Check → Choose → one focused flow ======== -->
     <section id="viewWorkspace" class="view" hidden>
       <div class="ws-head">
         <div>
           <p class="eyebrow" id="wsEyebrow">Scorecard</p>
           <h2 id="wsTitle">Untitled match</h2>
         </div>
-        <div class="row-gap">
-          <button class="live-pill" id="sharePill" data-action="gotoShare" hidden><i></i><span>Public link live</span></button>
-          <div class="tabs" role="tablist">
-            <button role="tab" class="tab active" data-tab="digital" aria-selected="true">Digital copy</button>
-            <button role="tab" class="tab" data-tab="social" aria-selected="false">Social image</button>
-          </div>
-        </div>
+        <button class="live-pill" id="sharePill" data-action="gotoShare" hidden><i></i><span>Public link live</span></button>
       </div>
 
-      <div class="ws-grid">
+      <nav class="stepper" aria-label="Progress">
+        <button class="step-btn" data-step="check"><span class="sn">1</span><span class="sl">Check scores</span></button>
+        <span class="step-line" aria-hidden="true"></span>
+        <button class="step-btn" data-step="choose"><span class="sn">2</span><span class="sl">Choose</span></button>
+        <span class="step-line" aria-hidden="true"></span>
+        <button class="step-btn" data-step="aim" id="stepAimBtn" disabled><span class="sn">3</span><span class="sl" id="stepAimLabel">Finish</span></button>
+      </nav>
+
+      <div class="ws-grid" id="wsGrid">
         <aside class="ws-photo">
           <figure>
             <img id="wsImg" alt="Original scorecard photo" />
@@ -140,8 +142,9 @@
         </aside>
 
         <div class="ws-main">
-          <!-- Digital tab -->
-          <div class="ws-panel" id="panelDigital">
+          <!-- Step 1: check what was read -->
+          <div class="step" id="stepCheck">
+            <p class="step-intro">Compare with the photo and fix anything that was misread. Changes save automatically.</p>
             <div class="card">
               <div class="fields">
                 <label class="f"><span>Sport</span>
@@ -187,10 +190,40 @@
               <div class="table-wrap"><table class="matches" id="matchTable"></table></div>
               <label class="f f-wide notes"><span>Notes</span><textarea data-bind="notes" rows="2"></textarea></label>
             </div>
+            <div class="step-actions">
+              <span class="muted" id="checkHint">Scores look right?</span>
+              <button class="btn" data-step="choose">Looks right · Continue <span aria-hidden="true">→</span></button>
+            </div>
           </div>
 
-          <!-- Social tab -->
-          <div class="ws-panel" id="panelSocial" hidden>
+          <!-- Step 2: pick an aim -->
+          <div class="step" id="stepChoose" hidden>
+            <h3 class="step-title">What would you like to do?</h3>
+            <p class="step-intro">Pick one. You can come back and do the others afterwards.</p>
+            <div class="aim-grid">
+              <button class="aim-card" data-aim="social">
+                <span class="aim-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></span>
+                <b>Post to social</b>
+                <span>Make a 1080px result image for Instagram, WhatsApp or Facebook.</span>
+                <em class="aim-status" id="aimStatusSocial"></em>
+              </button>
+              <button class="aim-card" data-aim="link">
+                <span class="aim-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+                <b>Share a link</b>
+                <span>A page anyone can open with the result, table and photo. No account needed.</span>
+                <em class="aim-status" id="aimStatusLink"></em>
+              </button>
+              <button class="aim-card" data-aim="download">
+                <span class="aim-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <b>Download files</b>
+                <span>PDF for printing or club records, Word, CSV for spreadsheets.</span>
+                <em class="aim-status" id="aimStatusDownload"></em>
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 3a: social image -->
+          <div class="step" id="stepSocial" hidden>
             <div class="card social">
               <div class="canvas-stage"><canvas id="socialCanvas" width="1080" height="1350" aria-label="Social image preview"></canvas></div>
               <div class="controls">
@@ -211,37 +244,19 @@
                 </div>
               </div>
             </div>
+            <div class="step-actions">
+              <button class="btn btn-ghost" data-action="downloadImage"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> Download image <span class="muted dl-size" id="dlImgSize">Post 4:5</span></button>
+              <button class="btn" data-action="shareImage"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Share image…</button>
+            </div>
           </div>
 
-          <!-- Shared by both tabs: saving files vs. sharing with other people -->
-          <div class="ws-actions">
-            <section class="card action-card" id="downloadCard" aria-labelledby="downloadTitle">
-              <div class="ac-head">
-                <span class="ac-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                <div><h3 id="downloadTitle">Download</h3><p class="muted">Save a copy to this device.</p></div>
-              </div>
-              <p class="ac-label">Social image</p>
-              <button class="exp exp-wide" data-action="downloadImage"><b>PNG image</b><span id="dlImgSize">Post 4:5 · 1080 × 1350</span></button>
-              <p class="ac-label">Documents</p>
-              <div class="export-grid">
-                <button class="exp" data-export="pdf"><b>PDF</b><span>Print-ready</span></button>
-                <button class="exp" data-export="doc"><b>Word</b><span>.doc</span></button>
-                <button class="exp" data-export="csv"><b>CSV</b><span>Spreadsheets</span></button>
-                <button class="exp" data-export="json"><b>JSON</b><span>Raw data</span></button>
-              </div>
-              <div class="row-gap export-foot">
-                <label class="check"><input type="checkbox" id="pdfPhoto" checked /> Attach photo to PDF</label>
-                <button class="link" data-action="copyText">Copy as text</button>
-              </div>
-            </section>
-
-            <section class="card action-card" id="shareCard" aria-labelledby="shareTitle">
+          <!-- Step 3b: public link -->
+          <div class="step" id="stepLink" hidden>
+            <section class="card flow-card" id="shareCard" aria-labelledby="shareTitle">
               <div class="ac-head">
                 <span class="ac-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
-                <div><h3 id="shareTitle">Share</h3><p class="muted">Send the result to other people.</p></div>
+                <div><h3 id="shareTitle">Public link</h3><p class="muted">Send the result round the club. Anyone with the link can view it.</p></div>
               </div>
-
-              <p class="ac-label">Public link</p>
               <div id="sdIntro">
                 <p class="ac-text">A page anyone can open, with no account: the result, match table, social image and photo. It previews nicely in WhatsApp and iMessage.</p>
                 <button class="btn" data-action="createShare" id="sdCreate">Create public link</button>
@@ -263,12 +278,41 @@
                 </div>
                 <button class="link danger sd-stop" data-action="deleteShare">Stop sharing</button>
               </div>
-
-              <p class="ac-label">Post the image</p>
-              <p class="ac-text">Send the social image straight to Instagram, WhatsApp or another app.</p>
-              <button class="btn btn-ghost" data-action="shareImage">Share image…</button>
             </section>
           </div>
+
+          <!-- Step 3c: download files -->
+          <div class="step" id="stepDownload" hidden>
+            <section class="card flow-card" id="downloadCard" aria-labelledby="downloadTitle">
+              <div class="ac-head">
+                <span class="ac-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <div><h3 id="downloadTitle">Download files</h3><p class="muted">Save a copy of the scorecard to this device.</p></div>
+              </div>
+              <div class="export-grid">
+                <button class="exp" data-export="pdf"><b>PDF</b><span>Print or archive</span></button>
+                <button class="exp" data-export="doc"><b>Word</b><span>Edit further</span></button>
+                <button class="exp" data-export="csv"><b>CSV</b><span>Spreadsheets</span></button>
+                <button class="exp" data-export="json"><b>JSON</b><span>Raw data</span></button>
+              </div>
+              <div class="row-gap export-foot">
+                <label class="check"><input type="checkbox" id="pdfPhoto" checked /> Attach photo to PDF</label>
+                <button class="link" data-action="copyText">Copy as text</button>
+              </div>
+              <p class="flow-note muted">Want the picture instead? <button class="link" data-aim="social">Make a social image</button></p>
+            </section>
+          </div>
+
+          <!-- After an aim: offer the others -->
+          <section class="next-up" id="nextUp" hidden aria-labelledby="nextUpTitle">
+            <h3 id="nextUpTitle">Also want to…</h3>
+            <div class="next-grid">
+              <button class="next-btn" data-aim="social"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></span>Post to social</button>
+              <button class="next-btn" data-aim="link"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>Share a link</button>
+              <button class="next-btn" data-aim="download"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Download files</button>
+              <button class="next-btn" data-step="check"><span aria-hidden="true">✎</span>Edit scores</button>
+              <button class="next-btn" data-action="home"><span aria-hidden="true">＋</span>Upload another</button>
+            </div>
+          </section>
         </div>
       </div>
     </section>
@@ -347,7 +391,7 @@
           <span class="g-num">3</span>
           <div>
             <h3>Review and fix the scores</h3>
-            <p>The <b>Digital copy</b> tab shows everything that was read. Every field is editable: title, competition, date, venue, team names, players and each game or set.</p>
+            <p>After reading, you land on step 1, <b>Check scores</b>: the photo beside everything that was read. Every field is editable: title, competition, date, venue, team names, players and each game or set. When it matches the sheet, press <b>Looks right · Continue</b>.</p>
             <ul class="g-tips">
               <li><b>Double-check these</b> (under the photo) lists values that were hard to read and scores that break the sport's rules.</li>
               <li>Scores that can't be right, like 11-10 in table tennis or 7-3 in padel, get a <b>red outline</b>. Hover over one to see why.</li>
@@ -363,7 +407,7 @@
           <span class="g-num">4</span>
           <div>
             <h3>Make the social image</h3>
-            <p>Open the <b>Social image</b> tab for a ready-made result graphic. Every change shows straight away in the preview.</p>
+            <p>On step 2, <b>Choose</b>, pick <b>Post to social</b> for a ready-made result graphic. Every change shows straight away in the preview, and <b>Share image…</b> sends it straight to Instagram or another app on your phone (or <b>Download image</b> saves it).</p>
             <ul class="g-tips">
               <li><b>Size:</b> Post 4:5 (best for the Instagram feed), Square, or Story 9:16.</li>
               <li><b>Headline, message and hashtags:</b> add a line like "Top of the table!". Hashtags default to the sport's usual tags.</li>
@@ -377,9 +421,8 @@
           <span class="g-num">5</span>
           <div>
             <h3>Download a copy</h3>
-            <p>The <b>Download</b> card under both tabs saves files to your device:</p>
+            <p>Pick <b>Download files</b> on the Choose step to save the scorecard to your device:</p>
             <ul class="g-tips">
-              <li><b>PNG image</b> in the size you chose on the Social image tab.</li>
               <li><b>PDF</b> for printing or club records, optionally with the original photo on a second page.</li>
               <li><b>Word</b> to edit further, <b>CSV</b> for spreadsheets, <b>JSON</b> for developers.</li>
               <li><b>Copy as text</b> puts a plain summary on your clipboard, handy for a team chat.</li>
@@ -391,15 +434,22 @@
           <span class="g-num">6</span>
           <div>
             <h3>Share with other people</h3>
-            <p>The <b>Share</b> card is for sending the result to others:</p>
+            <p>Pick <b>Share a link</b> on the Choose step to send the result to others:</p>
             <ul class="g-tips">
               <li><b>Create public link</b> makes a page anyone can open, with no account: the result, match table, social image and photo. It previews nicely in WhatsApp, iMessage and Facebook.</li>
               <li>After editing a shared card you'll see <b>Public link needs update</b>. Press <b>Update link</b> to publish the changes; the link stays the same.</li>
               <li><b>Stop sharing</b> takes the page down and deletes its images.</li>
-              <li><b>Share image…</b> sends the picture straight to Instagram or another app on your phone.</li>
               <li>The <b>Links</b> page in the top bar lists every link you've created, with copy, update and stop-sharing options.</li>
             </ul>
             <p class="muted">Links are unlisted: they can't be found by search engines, but anyone you send one to can pass it on.</p>
+          </div>
+        </section>
+
+        <section class="card guide-step" id="g-next">
+          <span class="g-num">+</span>
+          <div>
+            <h3>Do more than one thing</h3>
+            <p>After you finish one aim, a <b>Done. What next?</b> row offers the others, so you can post the image, send a link and download a PDF from the same scorecard. The step bar at the top always takes you back to <b>Check scores</b> or <b>Choose</b>, and <b>Upload another</b> starts a new card.</p>
           </div>
         </section>
 
@@ -421,7 +471,7 @@
           <h3>Questions</h3>
           <details><summary>Where are my scorecards stored?</summary><p>In this browser on this device (History). They aren't uploaded anywhere unless you create a public link. Clearing your browser data, or <b>Clear all</b> in History, removes them.</p></details>
           <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by RallySheet. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
-          <details><summary>It misread some numbers. What should I do?</summary><p>Correct them in the Digital copy tab, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
+          <details><summary>It misread some numbers. What should I do?</summary><p>Correct them on the <b>Check scores</b> step, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
           <details><summary>Can I use it for other sports?</summary><p>Table tennis, padel and pickleball for now. Cards from other sports are rejected with a message rather than guessed.</p></details>
           <details><summary>Light or dark?</summary><p>RallySheet follows your device's setting. The button at the right of the top bar switches between system, light and dark.</p></details>
         </section>

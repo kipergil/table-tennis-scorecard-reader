@@ -43,16 +43,15 @@ Sport icons are defined once as SVG path data in `public/js/icons.js` and used b
 
 The rules live in `public/js/sports.js` and are shared by the browser, the exports and the server.
 
-## Result page layout
+## Result page: Check → Choose → one focused flow
 
-Both tabs of a scorecard (**Digital copy** and **Social image**) sit above the same two cards, so the page reads the same whichever tab is open:
+After a photo is read, the result page is a short step flow instead of one busy screen:
 
-- **Download** saves files to this device: the social image as a PNG (in the size chosen on the Social image tab) and documents (PDF, Word, CSV, JSON), plus "Copy as text". Text and Markdown exporters exist in `exporters.js` but are hidden for now.
-- **Share** is for other people: create and manage the public link (copy, open, WhatsApp, update after edits, stop sharing), and "Share image…" to post the image to Instagram or other apps.
+1. **Check scores**: the photo beside the editable data, with flags for hard-to-read or impossible scores. A sticky **Looks right · Continue** bar leads on.
+2. **Choose**: three big options. **Post to social** makes the result image, **Share a link** creates a public page, **Download files** gives PDF, Word, CSV or JSON. Each card shows a status once done (for example "● Link is live").
+3. **The chosen flow**, on its own screen with only its controls and a sticky action bar: *Download image* / *Share image…*, the public-link manager, or the file formats.
 
-When a link exists, a "Public link live" pill in the header jumps to the Share card. It changes to "Public link needs update" after edits.
-
-The **Links** page in the top bar lists every public link created on this device, with copy, open, edit/update and stop-sharing actions.
+When an aim's main action succeeds, a **"✓ Done. What next?"** row offers the other aims, **Edit scores** and **Upload another**, so one scorecard can be posted, linked and downloaded without starting over. The step bar under the title moves between steps (step 3 remembers the last aim). Each step has its own address (`#/card/<id>/<step>`), so the browser's Back button walks back through the steps. New uploads open on Check; cards reopened from History open on Choose; **Edit / Open to update** on the Links page and the **Public link live** pill open the link flow.
 
 ## Navigation and support
 

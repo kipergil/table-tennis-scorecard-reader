@@ -640,3 +640,76 @@ a.btn { text-decoration: none; }
   .dz-inner .sp-chip { padding: 5px 7px; font-size: 12px; }
   .dz-inner .sport-picker { max-width: calc(100% - 16px); }
 }
+
+/* ---------- result page: step flow ---------- */
+#viewWorkspace .ws-head { margin-bottom: 14px; align-items: center; }
+#viewWorkspace .ws-head h2 { font-size: clamp(24px, 4vw, 36px); }
+.stepper { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; }
+.step-btn { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.step-btn .sn { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-2); font-size: 12px; font-weight: 800; flex: none; }
+.step-btn.active { color: var(--text); border-color: var(--ball); box-shadow: 0 0 0 3px var(--ball-soft); }
+.step-btn.active .sn { background: var(--ball); color: var(--on-ball); }
+.step-btn.done .sn { background: var(--ball-soft); color: var(--accent-text); }
+.step-btn.done .sn { font-size: 0; }
+.step-btn.done .sn::after { content: "✓"; font-size: 12px; }
+.step-btn:disabled { opacity: .5; cursor: default; }
+.step-btn:not(:disabled):hover { border-color: var(--line-strong); }
+.step-line { flex: 1; min-width: 12px; max-width: 48px; height: 2px; background: var(--line); border-radius: 2px; }
+
+.ws-grid.no-photo { grid-template-columns: minmax(0, 1fr); }
+.ws-grid.no-photo .ws-photo { display: none; }
+.step-title { font-size: 22px; margin-bottom: 4px; }
+.step-intro { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+.step-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin: 4px 0 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
+  /* Each step's main action stays in view, even below a tall editor or preview. */
+  position: sticky; bottom: 12px; z-index: 5; box-shadow: 0 16px 40px -16px var(--shadow); }
+.step-actions .muted { margin-right: auto; font-size: 14px; }
+.step-actions .btn svg { width: 18px; height: 18px; }
+.dl-size { font-weight: 500; font-size: 13px; }
+
+.aim-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.aim-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 22px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.aim-card:hover, .aim-card:focus-visible { transform: translateY(-2px); border-color: var(--ball); box-shadow: 0 16px 40px -24px var(--shadow); outline: none; }
+.aim-card b { font-size: 18px; }
+.aim-card > span:not(.aim-icon) { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.aim-icon { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; background: var(--ball-soft); color: var(--accent-text); margin-bottom: 6px; }
+.aim-icon svg { width: 24px; height: 24px; }
+.aim-status { font-style: normal; font-size: 13px; font-weight: 700; color: var(--good); min-height: 1em; margin-top: 2px; }
+
+.flow-card { max-width: 720px; margin-bottom: 18px; }
+#stepDownload .export-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; }
+.flow-note { margin: 14px 0 0; font-size: 14px; }
+#shareCard #sdIntro, #shareCard #sdLinked { margin-top: 16px; }
+
+.next-up { margin-top: 8px; padding: 18px; border-radius: var(--radius); border: 1px dashed var(--line-strong); background: transparent; }
+.next-up h3 { font-size: 16px; margin-bottom: 12px; }
+.next-up.is-done { border-style: solid; border-color: var(--good-line); background: color-mix(in srgb, var(--good) 7%, transparent); }
+.next-up.is-done h3 { color: var(--good); }
+.next-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.next-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-weight: 600; font-size: 14px; cursor: pointer; }
+.next-btn:hover { border-color: var(--ball); }
+.next-btn span { display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--accent-text); }
+.next-btn svg { width: 18px; height: 18px; }
+
+@media (max-width: 960px) {
+  .ws-grid:not(.no-photo) .ws-photo { grid-template-columns: 110px 1fr; }
+  .ws-grid:not(.no-photo) .ws-photo img { max-height: 140px; }
+}
+@media (max-width: 720px) {
+  .aim-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .aim-card { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; padding: 16px; }
+  .aim-card .aim-icon { grid-row: span 3; margin: 0; }
+  .aim-card .aim-status:empty { display: none; }
+  #stepDownload .export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Keep each step's main action within thumb reach. */
+  .step-actions { bottom: 10px; margin-bottom: 14px; }
+  .step-actions .btn { flex: 1; justify-content: center; }
+  #stepCheck .step-actions .muted { width: 100%; text-align: center; margin: 0; }
+}
+@media (max-width: 480px) {
+  .stepper { gap: 4px; }
+  .step-btn { padding: 5px 9px 5px 5px; font-size: 13px; gap: 6px; }
+  .step-btn:not(.active) .sl { display: none; }
+  .step-btn:not(.active) { padding-right: 5px; }
+  .step-line { min-width: 8px; }
+}

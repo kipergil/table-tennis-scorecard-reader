@@ -13,7 +13,9 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const state = {
   card: null, // { id, created, updated, image, thumb, data, social }
   photoImg: null,
-  tab: "digital",
+  step: "check",
+  lastAim: null, // the most recent of social / link / download, shown as step 3
+  done: {}, // aims finished for the open card in this visit, e.g. { social: true }
 };
 
 const defaultSocial = (sport = "table_tennis") => ({ size: "post", theme: "midnight", title: "", message: "", footer: SPORTS[sport].hashtags, showPhoto: true, showGames: true });
@@ -78,11 +80,15 @@ async function route() {
   setMenu(false);
   await flushSave();
   const hash = location.hash;
-  if (hash.startsWith("#/card/")) {
-    const id = hash.slice(7);
-    if (state.card?.id === id) return show("Workspace");
+  const cardRoute = /^#\/card\/([^/]+)(?:\/([a-z]+))?$/.exec(hash);
+  if (cardRoute) {
+    const [, id, step] = cardRoute;
+    if (state.card?.id === id) {
+      setStep(step || "choose");
+      return show("Workspace");
+    }
     const card = await getCard(id);
-    if (card) return openCard(card);
+    if (card) return openCard(card, step || "choose");
     location.hash = "";
     return;
   }
@@ -187,26 +193,25 @@ async function createCard(image, data) {
   };
   await saveCard(card);
   updateHistoryCount();
-  await openCard(card);
+  await openCard(card, "check"); // a fresh read always starts by checking the scores
 }
 
-async function openCard(card) {
+async function openCard(card, step = "choose") {
+  if (state.card?.id !== card.id) {
+    state.done = {};
+    state.lastAim = null;
+  }
   state.card = card;
   card.data = normalize(card.data); // fills in fields added later (e.g. sport) for older saved cards
   card.social = { ...defaultSocial(card.data.sport), ...card.social };
   state.photoImg = await loadImage(card.image);
   $("#wsImg").src = card.image;
   $("#zoomImg").src = card.image;
-  if (location.hash !== `#/card/${card.id}`) history.replaceState(null, "", `#/card/${card.id}`);
   renderEditor();
   syncSocialControls();
   renderShareState();
-  setTab(state.tab);
   show("Workspace");
-  if (state.focusShare) {
-    state.focusShare = false;
-    requestAnimationFrame(focusShareCard);
-  }
+  setStep(step, { replace: true });
 }
 
 let saveTimer;
@@ -251,6 +256,7 @@ function renderShareState() {
     $("#sdStatusText").textContent = stale ? "Live · out of date" : "Live";
     $("#sdMeta").textContent = `· updated ${timeAgo(card.share.syncedAt)}`;
   }
+  renderAimStatus();
 }
 
 // Square JPEG used as the link preview image (og:image).
@@ -324,6 +330,9 @@ function renderFlags() {
   const d = state.card.data;
   const items = [...d.uncertain_fields, ...scorecardProblems(d).map((p) => p.text)];
   $("#flags").hidden = !items.length;
+  $("#checkHint").textContent = items.length
+    ? `${items.length} thing${items.length > 1 ? "s" : ""} to double-check`
+    : "Scores look right?";
   $("#flagList").innerHTML = "";
   items.forEach((f) => $("#flagList").appendChild(Object.assign(document.createElement("li"), { textContent: f })));
 
@@ -348,7 +357,7 @@ function setSport(sport) {
   renderEditor();
   syncSocialControls();
   persist();
-  if (state.tab === "social") drawSocial();
+  if (state.step === "social") drawSocial();
 }
 
 function renderMatches() {
@@ -414,7 +423,7 @@ function onEditorInput(e) {
     }
   } else return;
   persist();
-  if (state.tab === "social") drawSocial();
+  if (state.step === "social") drawSocial();
 }
 
 /* ---------------- social ---------------- */
@@ -433,7 +442,7 @@ function syncSocialControls() {
   const sport = sportOf(state.card.data);
   $("#sGamesLabel").textContent = `Show ${sport.unit.toLowerCase()} scores`;
   $("#sFooter").placeholder = sport.hashtags;
-  const dims = { post: "Post 4:5 · 1080 × 1350", square: "Square · 1080 × 1080", story: "Story 9:16 · 1080 × 1920" };
+  const dims = { post: "Post 4:5", square: "Square", story: "Story 9:16" };
   $("#dlImgSize").textContent = dims[s.size];
 }
 
@@ -460,20 +469,86 @@ async function freshCanvasBlob() {
   return canvasBlob();
 }
 
-/* ---------------- tabs ---------------- */
+/* ---------------- steps: check → choose → one focused flow ---------------- */
 
-function setTab(tab) {
-  state.tab = tab;
-  $$(".tab").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === tab);
-    b.setAttribute("aria-selected", b.dataset.tab === tab);
+const STEPS = ["check", "choose", "social", "link", "download"];
+const AIMS = ["social", "link", "download"];
+const AIM_LABELS = { social: "Post to social", link: "Share a link", download: "Download files" };
+const stepId = (step) => `#step${step[0].toUpperCase()}${step.slice(1)}`;
+
+// Navigate (adds a browser history entry, so Back walks through the steps).
+function goStep(step) {
+  if (!state.card) return;
+  const hash = `#/card/${state.card.id}/${step}`;
+  // Switch right away; pushState records the step without a hashchange round trip.
+  // Back/Forward still fire hashchange, which route() turns back into setStep().
+  if (location.hash !== hash) history.pushState(null, "", hash);
+  setStep(step);
+}
+
+function setStep(step, { replace = false } = {}) {
+  if (!STEPS.includes(step)) step = "choose";
+  const scrolled = state.step !== step;
+  state.step = step;
+  if (AIMS.includes(step)) state.lastAim = step;
+  if (replace) history.replaceState(null, "", `#/card/${state.card.id}/${step}`);
+
+  for (const st of STEPS) $(stepId(st)).hidden = st !== step;
+  // The photo sits beside the editor while checking; the later steps get the full width.
+  $("#wsGrid").classList.toggle("no-photo", step !== "check");
+
+  // Step bar: 1 Check · 2 Choose · 3 <aim>
+  const aim = state.lastAim;
+  const current = AIMS.includes(step) ? "aim" : step;
+  $$(".step-btn").forEach((b) => {
+    const key = b.dataset.step;
+    b.classList.toggle("active", key === current);
+    b.classList.toggle("done", (key === "check" && step !== "check") || (key === "choose" && current === "aim"));
+    b.setAttribute("aria-current", key === current ? "step" : "false");
   });
-  $("#panelDigital").hidden = tab !== "digital";
-  $("#panelSocial").hidden = tab !== "social";
-  if (tab === "social") {
+  $("#stepAimLabel").textContent = aim ? AIM_LABELS[aim] : "Finish";
+  $("#stepAimBtn").disabled = !aim;
+
+  renderNextUp();
+  renderAimStatus();
+  if (step === "social") {
     $("#sTitle").placeholder = displayTitle(state.card.data);
     drawSocial();
   }
+  if (scrolled) window.scrollTo({ top: 0 });
+}
+
+// "What next?" row under each flow: the other aims, edit scores, upload another.
+function renderNextUp() {
+  const step = state.step;
+  const box = $("#nextUp");
+  box.hidden = !AIMS.includes(step);
+  if (box.hidden) return;
+  $$("#nextUp [data-aim]").forEach((b) => (b.hidden = b.dataset.aim === step));
+  const finished = !!state.done[step];
+  box.classList.toggle("is-done", finished);
+  $("#nextUpTitle").textContent = finished ? "✓ Done. What next?" : "Also want to…";
+}
+
+function renderAimStatus() {
+  if (!state.card) return;
+  const share = state.card.share;
+  $("#aimStatusLink").textContent = share ? (shareIsStale(state.card) ? "Link live · needs update" : "● Link is live") : "";
+  $("#aimStatusSocial").textContent = state.done.social ? "✓ Done" : "";
+  $("#aimStatusDownload").textContent = state.done.download ? "✓ Done" : "";
+}
+
+// Called when an aim's main action succeeds: confirm it and surface the other options.
+function markDone(aim, message) {
+  state.done[aim] = true;
+  if (message) toast(message);
+  renderAimStatus();
+  if (state.step !== aim) return;
+  renderNextUp();
+  const box = $("#nextUp");
+  box.classList.remove("flash");
+  void box.offsetWidth;
+  box.classList.add("flash");
 }
 
 /* ---------------- history ---------------- */
@@ -524,8 +599,7 @@ async function renderLinks() {
       if (btn.dataset.l === "copy") {
         try { await navigator.clipboard.writeText(c.share.url); toast("Link copied"); } catch { toast("Copy not available here", true); }
       } else if (btn.dataset.l === "edit") {
-        state.focusShare = true;
-        location.hash = `#/card/${c.id}`;
+        location.hash = `#/card/${c.id}/link`;
       } else if (btn.dataset.l === "stop") {
         if (!confirm("Stop sharing? The link will stop working for everyone.")) return;
         try {
@@ -547,11 +621,7 @@ async function renderLinks() {
 }
 
 function focusShareCard() {
-  const card = $("#shareCard");
-  card.scrollIntoView({ behavior: "smooth", block: "center" });
-  card.classList.remove("flash");
-  void card.offsetWidth;
-  card.classList.add("flash");
+  goStep("link");
 }
 
 async function renderHistory() {
@@ -610,7 +680,7 @@ const actions = {
       const card = state.card;
       const out = await shareRequest("POST", "api/share", { data: card.data, social: card.social, photo: card.image, og: await renderOgImage() });
       await markShared({ id: out.id, token: out.token, url: out.url, syncedAt: Date.now() });
-      toast("Public link created");
+      markDone("link", "Public link created");
     }),
   updateShare: (btn) =>
     withBusy(btn, async () => {
@@ -618,7 +688,7 @@ const actions = {
       try {
         const out = await shareRequest("PUT", `api/share/${card.share.id}`, { data: card.data, social: card.social, og: await renderOgImage() }, card.share.token);
         await markShared({ ...card.share, url: out.url, syncedAt: Date.now() });
-        toast("Link updated");
+        markDone("link", "Link updated");
       } catch (err) {
         if (err.status === 404) { await markShared(undefined); throw new Error("That link no longer exists. Create a new one."); }
         throw err;
@@ -627,7 +697,7 @@ const actions = {
   copyShareLink: async () => {
     try {
       await navigator.clipboard.writeText(state.card.share.url);
-      toast("Link copied");
+      markDone("link", "Link copied");
     } catch {
       $("#sdUrl").select();
       toast("Press Ctrl+C to copy");
@@ -654,7 +724,7 @@ const actions = {
   copyText: async () => {
     try {
       await navigator.clipboard.writeText(toText(state.card.data));
-      toast("Copied to clipboard");
+      markDone("download", "Copied to clipboard");
     } catch {
       toast("Clipboard not available in this browser", true);
     }
@@ -662,6 +732,7 @@ const actions = {
   downloadImage: async () => {
     const blob = await freshCanvasBlob();
     download(blob, `${slug(state.card.data)}-${state.card.social.size}.png`);
+    markDone("social", "Image saved");
   },
   shareImage: async () => {
     const blob = await freshCanvasBlob();
@@ -669,12 +740,13 @@ const actions = {
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: displayTitle(state.card.data), text: state.card.social.message || undefined });
+        markDone("social");
       } catch (e) {
         if (e.name !== "AbortError") toast("Sharing failed. Use Download instead.", true);
       }
     } else {
       download(blob, file.name);
-      toast("Sharing isn't supported here, so the image was downloaded");
+      markDone("social", "Sharing isn't supported here, so the image was downloaded");
     }
   },
   clearHistory: async () => {
@@ -698,6 +770,7 @@ document.addEventListener("click", async (e) => {
     try {
       if (exp.dataset.export === "pdf") await toPdf(state.card.data, $("#pdfPhoto").checked ? state.card.image : null);
       else exportAs(exp.dataset.export, state.card.data);
+      markDone("download", `${exp.querySelector("b").textContent} downloaded`);
     } catch (err) {
       toast(err.message, true);
     }
@@ -714,8 +787,10 @@ document.addEventListener("click", async (e) => {
   if (pick) return setSportPref(pick.dataset.sportPick);
   const confirmBtn = e.target.closest("[data-sport-confirm]");
   if (confirmBtn) return setSport(confirmBtn.dataset.sportConfirm);
-  const tab = e.target.closest(".tab");
-  if (tab) return setTab(tab.dataset.tab);
+  const aimBtn = e.target.closest("[data-aim]");
+  if (aimBtn) return goStep(aimBtn.dataset.aim);
+  const stepBtn = e.target.closest("[data-step]");
+  if (stepBtn && !stepBtn.disabled) return goStep(stepBtn.dataset.step === "aim" ? state.lastAim || "choose" : stepBtn.dataset.step);
   const seg = e.target.closest(".seg-btn");
   if (seg) {
     state.card.social.size = seg.dataset.size;
@@ -729,8 +804,8 @@ document.addEventListener("click", async (e) => {
   }
 });
 
-$("#panelDigital").addEventListener("input", onEditorInput);
-$("#panelDigital").addEventListener("change", (e) => {
+$("#stepCheck").addEventListener("input", onEditorInput);
+$("#stepCheck").addEventListener("change", (e) => {
   // Refresh the result column / winner highlight once a field is committed.
   if (e.target.dataset.g !== undefined) {
     const m = state.card.data.matches[+e.target.dataset.m];
