@@ -380,7 +380,7 @@ function renderMatches() {
         const tb = padel
           ? `<input class="tb" data-m="${i}" data-g="${g}" data-s="tiebreak" value="${gm.tiebreak ?? ""}" inputmode="numeric" placeholder="tb" title="Tiebreak points of the side that lost the tiebreak" aria-label="Match ${i + 1} ${unit} tiebreak">`
           : "";
-        return `<td class="pts"><div class="pair${problem ? " invalid" : ""}"${problem ? ` title="${esc(problem)}"` : ""}><input data-m="${i}" data-g="${g}" data-s="home" value="${gm.home ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} ${unit} home"><input data-m="${i}" data-g="${g}" data-s="away" value="${gm.away ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} ${unit} away">${tb}</div></td>`;
+        return `<td class="pts" data-label="${sport.abbr}${g + 1}"><div class="pair${problem ? " invalid" : ""}"${problem ? ` title="${esc(problem)}"` : ""}><input data-m="${i}" data-g="${g}" data-s="home" value="${gm.home ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} ${unit} home"><input data-m="${i}" data-g="${g}" data-s="away" value="${gm.away ?? ""}" inputmode="numeric" aria-label="Match ${i + 1} ${unit} away">${tb}</div></td>`;
       }).join("");
       const res = m.home_games_won !== null || m.away_games_won !== null ? `${m.home_games_won ?? "?"}–${m.away_games_won ?? "?"}` : "–";
       return `<tr class="${m.winner ? `win-${m.winner}` : ""}">
@@ -388,7 +388,7 @@ function renderMatches() {
         <td class="home-name"><input data-m="${i}" data-k="home_player" value="${esc(m.home_player)}" aria-label="Home player"></td>
         <td class="away-name"><input data-m="${i}" data-k="away_player" value="${esc(m.away_player)}" aria-label="Away player"></td>
         ${games}
-        <td class="res">${res}</td>
+        <td class="res" data-label="${sport.units}">${res}</td>
         <td><button class="icon-btn" data-del="${i}" title="Remove match" aria-label="Remove match">×</button></td>
       </tr>`;
     })

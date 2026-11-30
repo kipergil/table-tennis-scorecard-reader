@@ -713,3 +713,47 @@ a.btn { text-decoration: none; }
   .step-btn:not(.active) { padding-right: 5px; }
   .step-line { min-width: 8px; }
 }
+
+/* ---------- score boxes: always wide enough for two digits ---------- */
+/* Fixed-width boxes (not stretched to the column), so "11" or "13" is never clipped.
+   16px text also stops iOS Safari zooming in when a box is tapped. */
+.matches .pts { width: auto; white-space: nowrap; }
+.matches .pair { display: inline-flex; gap: 3px; flex-wrap: nowrap; }
+.matches .pts input,
+.matches .pair input {
+  flex: none; box-sizing: border-box;
+  width: calc(2ch + 14px); min-width: calc(2ch + 14px);
+  padding: 7px 0; font-size: 16px; font-family: var(--mono); text-align: center;
+}
+.matches .pair input.tb {
+  width: calc(2ch + 10px); min-width: calc(2ch + 10px);
+  font-size: 13px; padding: 7px 0; color: var(--muted);
+}
+.matches.is-padel .pts { width: auto; }
+.matches th.pts { text-align: center; }
+
+/* ---------- phones: each match as a stacked card instead of a wide table row ---------- */
+@media (max-width: 720px) {
+  .table-wrap { overflow: visible; margin: 0; }
+  table.matches, table.matches tbody { display: block; min-width: 0; width: 100%; }
+  table.matches thead { display: none; }
+  table.matches tr {
+    position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 6px;
+    padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2);
+  }
+  table.matches td { display: block; }
+  table.matches td.lbl { width: calc(100% - 40px); }
+  table.matches td.lbl input { font-weight: 700; background: transparent; border-color: transparent; padding: 4px 6px; }
+  table.matches td.lbl input:focus { border-color: var(--ball); background: var(--surface); }
+  table.matches td.home-name, table.matches td.away-name { width: calc(50% - 3px); min-width: 0; }
+  table.matches td.home-name input, table.matches td.away-name input { background: var(--surface); }
+  table.matches td:last-child { position: absolute; top: 8px; right: 6px; }
+  /* Game/set boxes with a small label above each, result at the end of the row. */
+  table.matches td.pts, table.matches td.res { position: relative; padding-top: 16px; }
+  table.matches td.pts::before, table.matches td.res::before {
+    content: attr(data-label); position: absolute; top: 0; left: 0; right: 0; text-align: center;
+    font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  }
+  table.matches td.pts input { background: var(--surface); }
+  table.matches td.res { margin-left: auto; min-width: 48px; font-size: 17px; line-height: 35px; }
+}
