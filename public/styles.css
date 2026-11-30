@@ -608,3 +608,35 @@ a.btn { text-decoration: none; }
   .kofi-card .kofi-btn { grid-column: 1 / -1; justify-content: center; }
   .sf-inner { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------- sport picker: one subtle segmented line ---------- */
+.dz-inner .sport-picker {
+  display: flex; flex-wrap: nowrap; justify-content: center; gap: 2px;
+  width: max-content; max-width: calc(100% - 24px); margin: 14px auto 0; padding: 3px;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 999px;
+}
+.dz-inner .sp-chip {
+  border: 0; background: transparent; color: var(--muted);
+  padding: 5px 11px 5px 9px; font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.dz-inner .sp-chip:hover { color: var(--text); border: 0; }
+.dz-inner .sp-chip.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow), 0 0 0 1px var(--line); }
+:root[data-theme="dark"] .dz-inner .sp-chip.active { background: var(--surface-2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dz-inner .sp-chip.active { background: var(--surface-2); } }
+.dz-inner .sp-chip .sport-icon { width: 15px; height: 15px; opacity: .85; }
+.dz-inner .sp-chip.active .sport-icon { opacity: 1; }
+.dz-inner .sp-chip.active .sport-icon path[fill="var(--ball)"] { fill: var(--ball); opacity: 1; }
+.dz-body { padding-top: clamp(22px, 5vw, 40px); }
+.dz-inner { display: flow-root; } /* keep the picker's top margin inside the card */
+@media (max-width: 480px) {
+  .sp-more { display: none; }
+  .dz-inner .sp-chip { padding: 5px 9px; font-size: 12.5px; }
+}
+@media (max-width: 420px) {
+  .dz-inner .sp-chip .sport-icon { display: none; }
+  .dz-inner .sport-picker { gap: 0; }
+}
+@media (max-width: 360px) {
+  .dz-inner .sp-chip { padding: 5px 7px; font-size: 12px; }
+  .dz-inner .sport-picker { max-width: calc(100% - 16px); }
+}
