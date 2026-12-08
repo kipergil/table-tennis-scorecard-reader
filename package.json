@@ -1,7 +1,7 @@
 {
   "name": "table-tennis-scorecard-reader",
   "version": "1.0.0",
-  "description": "Upload a photo of a table tennis scorecard, get a digital copy (PDF, Word, CSV, text) and an Instagram-ready result image.",
+  "description": "Upload a photo of a table tennis, padel or pickleball scorecard to get a digital copy (PDF, Word, CSV, text), an Instagram-ready result image and a public share link.",
   "type": "module",
   "private": true,
   "scripts": {
@@ -9,7 +9,7 @@
     "dev": "node --watch server.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": "22.x"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

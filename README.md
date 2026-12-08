@@ -1,15 +1,15 @@
-# RallySheet: table tennis scorecard reader
+# RallySheet: table tennis, padel and pickleball scorecard reader
 
-Upload a photo of a table tennis scorecard. RallySheet reads it with Claude's vision model and gives you:
+Upload a photo of a **table tennis, padel or pickleball** scorecard. RallySheet works out the sport, reads the card with Claude's vision model and gives you:
 
 1. **A digital copy** you can check and edit, then export as **PDF, Word (.doc), CSV, plain text, Markdown or JSON**.
 2. **A result image ready for social media** (Instagram post 4:5, square 1:1 or story 9:16, all 1080px wide). You can change the headline, message, hashtags and theme, and choose whether to show the photo.
 
-It handles uploads the way imgur does: drag and drop, paste with Ctrl+V, or use the phone camera. Every scorecard is saved on your device, and you can turn any of them into a **public share link** (`/s/<id>`) that anyone can open.
+It handles uploads the way imgur does: **Browse files** and **Take photo** in the middle of the upload card, drag and drop, or paste with Ctrl+V, with a quiet *Try a sample card* link below. A **How to use** page (`#/help`) explains each step in detail. Every scorecard is saved on your device, and you can turn any of them into a **public share link** (`/s/<id>`) that anyone can open.
 
-| Digital copy | Social post |
+| Result page (light theme) | Social post |
 |---|---|
-| ![Digital copy](docs/digital-copy.png) | ![Social post](docs/social-post.png) |
+| ![Result page](docs/digital-copy.png) | ![Social post](docs/social-post.png) |
 
 ## Quick start
 
@@ -21,9 +21,50 @@ npm start                              # http://localhost:3000
 
 **Try a sample card** works without an API key, so you can try the whole interface first.
 
+## Sports
+
+| | Table tennis | Pickleball | Padel |
+|---|---|---|---|
+| Scored unit | Games to 11 (win by 2) | Games to 11, 15 or 21 (win by 2) | Sets of games (6-4, 7-5, 7-6 with tiebreak) |
+| Validation | Flags e.g. 11-10 | Flags e.g. 11-10, uses the "Games to" setting | Flags e.g. 7-3; accepts a 10-point match tiebreak |
+| Extras | | "Games to" field | Tiebreak box per set, shown as 7-6(5) |
+
+- **Auto-detect by default.** Claude identifies the sport from headings, logos, league names and the shape of the scores, and returns a confidence level. When it isn't sure (for example, a bare grid of 11-point games), the review screen asks "Is this pickleball?" with one-tap answers.
+- **Optional picker.** Small pills with sport icons sit at the top of the upload card: *Auto-detect · Table tennis · Padel · Pickleball*. A chosen sport is sent to Claude as a hint, and the choice is remembered on the device. "Try a sample card" shows the chosen sport's demo.
+- **Review.** The sport can be changed at any time. Table headings, tiebreak boxes, validation, export columns and default hashtags all follow it. Scores that break the sport's rules get a red outline and a line in "Double-check these".
+- **Social card.** A sport icon badge sits next to the top line and a large faint sport watermark fills the lower corner, so the sport reads at a glance. Each sport also has its own faint court drawing (table, padel court with glass walls, pickleball court with the kitchen), its name in the top line, "SET BY SET" chips for padel, and doubles pairs on two lines.
+- Cards saved before multi-sport support open as table tennis.
+
+| Padel | Pickleball |
+|---|---|
+| ![Padel social card](docs/social-padel.png) | ![Pickleball social card](docs/social-pickleball.png) |
+
+Sport icons are defined once as SVG path data in `public/js/icons.js` and used both as inline SVG (pills, guide) and on the canvas (via `Path2D`).
+
+The rules live in `public/js/sports.js` and are shared by the browser, the exports and the server.
+
+## Result page: Check → Choose → one focused flow
+
+After a photo is read, the result page is a short step flow instead of one busy screen:
+
+1. **Check scores**: the photo beside the editable data, with flags for hard-to-read or impossible scores. A sticky **Looks right · Continue** bar leads on.
+2. **Choose**: three big options. **Post to social** makes the result image, **Share a link** creates a public page, **Download files** gives PDF, Word, CSV or JSON. Each card shows a status once done (for example "● Link is live").
+3. **The chosen flow**, on its own screen with only its controls and a sticky action bar: *Download image* / *Share image…*, the public-link manager, or the file formats.
+
+When an aim's main action succeeds, a **"✓ Done. What next?"** row offers the other aims, **Edit scores** and **Upload another**, so one scorecard can be posted, linked and downloaded without starting over. The step bar under the title moves between steps (step 3 remembers the last aim). Each step has its own address (`#/card/<id>/<step>`), so the browser's Back button walks back through the steps. New uploads open on Check; cards reopened from History open on Choose; **Edit / Open to update** on the Links page and the **Public link live** pill open the link flow.
+
+## Navigation and support
+
+- Below 720px the top-bar links fold into a menu button (☰) that opens a full-width dropdown. It closes on a choice, a tap outside or Escape. The theme button stays visible beside it.
+- A footer on every page (app, public share pages, 404) credits **@kipergil** and links to Ko-fi. A "Enjoying RallySheet?" support card sits at the bottom of the upload page and the guide. All links go to https://ko-fi.com/kipergil.
+
+## Light and dark theme
+
+All colours are CSS variables. The app follows the system theme by default. The button in the top bar cycles **System → Light → Dark**, and the choice is remembered on the device and applied before first paint, so there is no flash. Public share pages use the same theme and toggle. Social images keep their own colour presets, since they are posted elsewhere.
+
 ## Public share links
 
-Click **Share link** on any scorecard to create an unlisted public page at `/s/<id>`. The page shows:
+Use **Share → Create public link** on any scorecard to create an unlisted public page at `/s/<id>`. The page shows:
 
 - the result, your message, the full match table and notes
 - the social image, which visitors can view and download in post, square or story size
@@ -72,12 +113,14 @@ visitors ─────────────── GET /s/<id> ────�
 | `public/js/social.js` | Canvas renderer for the Instagram card (5 themes, 3 sizes, auto-fit) |
 | `public/js/exporters.js` | PDF / Word / CSV / TXT / MD / JSON |
 | `public/js/model.js` | Data normalisation, totals recalculation, formatting helpers |
+| `public/js/sports.js` | Per-sport labels, scoring rules, validation and formatting |
+| `public/js/theme.js` | Light/dark/system theme toggle |
 | `public/js/store.js` | IndexedDB history |
 
 ### The extraction contract
 
 Claude is asked for JSON that must match a schema, enforced by structured outputs (`output_config.format`). The schema covers:
-title, competition, date, venue, format (singles/doubles/team), home and away teams, the overall score, a list of
+the sport and how confident Claude is about it, the pickleball game target, title, competition, date, venue, format (singles/doubles/team), home and away teams, the overall score, a list of
 matches (players, every game's points, games won, winner), notes, and **`uncertain_fields`**. That last field lists values
 the model couldn't read clearly. The UI shows them in a "Double-check these" box, so nothing the model guessed reaches a PDF unnoticed.
 
@@ -95,7 +138,7 @@ These are the decisions behind the build, with suggestions for what to do next.
 1. **Keep the API key on a server.** A purely static page would mean shipping your key to every visitor. One small endpoint keeps it secret and costs almost nothing to host.
 2. **Let people review before exporting.** Handwritten scores are hard to read: a 6 can look like a 0, and a 1 like a 7. So the app always shows an editable table first, flags uncertain cells, and has **Recalculate totals** to rebuild games won, winners and the overall score from the points.
 3. **Downscale in the browser.** Phone photos are 4–12 MB. Resizing to 2000px JPEG before upload makes requests faster and cheaper, and the result is still easy for the model to read.
-4. **Draw the social image on a canvas, not with a screenshot library.** Drawing directly gives pixel-exact 1080×1350 output, real fonts and no CORS problems. The layout fits itself to the content: up to about 10 rubbers for team matches, or game-by-game chips for a single match.
+4. **Draw the social image on a canvas, not with a screenshot library.** Drawing directly gives pixel-exact 1080×1350 output, real fonts and no CORS problems. The layout fits itself to the content: up to about 10 rubbers for team matches, or game-by-game chips for a single match. With **Show game-by-game scores** ticked, team cards become a scoreboard grid: each row has the players, the match result and aligned G1…G5 (or S1…S3) columns, with games won by the match winner bright and the others dimmed.
 5. **Use the Web Share API on mobile.** On iOS and Android, "Share…" passes the PNG straight to the Instagram app. On desktop it falls back to a download.
 6. **Store history on the device first.** IndexedDB gives the imgur-style gallery with no accounts and no storage costs.
 
