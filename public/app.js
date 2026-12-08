@@ -441,7 +441,7 @@ function syncSocialControls() {
   $$(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === s.theme));
   // Labels that depend on the sport and the chosen image size.
   const sport = sportOf(state.card.data);
-  $("#sGamesLabel").textContent = `Show ${sport.unit.toLowerCase()} scores`;
+  $("#sGamesLabel").textContent = `Show ${sport.unit.toLowerCase()}-by-${sport.unit.toLowerCase()} scores`;
   $("#sFooter").placeholder = sport.hashtags;
   const dims = { post: "Post 4:5", square: "Square", story: "Story 9:16" };
   $("#dlImgSize").textContent = dims[s.size];

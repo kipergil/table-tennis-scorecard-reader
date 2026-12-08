@@ -1,6 +1,6 @@
 // Renders an Instagram-ready result card onto a <canvas>.
 import { displayTitle, gameString, isSingleMatch, metaLine, resultString, sides } from "./model.js";
-import { sportOf } from "./sports.js";
+import { formatUnit, sportOf } from "./sports.js";
 import { drawSportIcon } from "./icons.js";
 
 export const SIZES = {
@@ -191,6 +191,114 @@ function drawPolaroid(ctx, img, cx, cy, w, h, angle) {
   ctx.restore();
 }
 
+/**
+ * Scoreboard grid for multi-match cards: one line per match
+ * (home · result · away) followed by aligned game/set columns (G1..G5, S1..S3).
+ * Games won by the match winner are bright, games they lost are dimmed.
+ * Returns the y position below the grid.
+ */
+function drawScoreGrid(ctx, data, sport, t, x, y, w, avail) {
+  const matches = data.matches;
+  const n = matches.length;
+  const filled = (m) => m.games.filter((g) => g.home !== null || g.away !== null);
+  const units = Math.max(1, ...matches.map((m) => filled(m).length));
+  const headerH = 34;
+
+  // Row height: as roomy as the space allows, but every match on the card if at all possible.
+  let rowH = Math.min(72, Math.max(34, (avail - headerH) / n));
+  let shown = n;
+  if (headerH + rowH * n > avail) {
+    rowH = 34;
+    shown = Math.max(0, Math.floor((avail - headerH - 40) / rowH));
+  }
+  const nameSize = Math.round(Math.min(28, Math.max(18, rowH * 0.44)));
+  let gameSize = Math.round(Math.min(24, Math.max(16, rowH * 0.38)));
+
+  // Column widths: games get exactly what their widest score needs; names share the rest.
+  const gap = 14;
+  const slotFor = (size) => {
+    ctx.font = font(700, size, MONO);
+    const widest = Math.max(...matches.flatMap((m) => filled(m).map((g) => ctx.measureText(formatUnit(sport.id, g)).width)), ctx.measureText("11-11").width);
+    return Math.ceil(widest + 18);
+  };
+  let slotW = slotFor(gameSize);
+  ctx.font = font(700, nameSize, MONO);
+  const resultW = Math.ceil(ctx.measureText("3–2").width + 26);
+  let nameW = (w - units * slotW - resultW - gap * 3) / 2;
+  while (nameW < 170 && gameSize > 14) {
+    gameSize -= 1;
+    slotW = slotFor(gameSize);
+    nameW = (w - units * slotW - resultW - gap * 3) / 2;
+  }
+  const homeRight = x + nameW;
+  const resultMid = homeRight + gap + resultW / 2;
+  const awayLeft = homeRight + gap + resultW + gap;
+  const gamesLeft = x + w - units * slotW;
+
+  // Header: G1 G2 … over the game columns.
+  ctx.font = font(700, 17);
+  ctx.letterSpacing = "2px";
+  ctx.fillStyle = t.muted;
+  ctx.textAlign = "center";
+  for (let i = 0; i < units; i++) ctx.fillText(`${sport.abbr}${i + 1}`, gamesLeft + slotW * i + slotW / 2, y + 20);
+  ctx.letterSpacing = "0px";
+  ctx.textAlign = "left";
+  y += headerH;
+
+  matches.slice(0, shown).forEach((m, i) => {
+    const ry = y + i * rowH;
+    if (i % 2 === 0) {
+      ctx.fillStyle = t.panel;
+      roundRect(ctx, x, ry, w, rowH - 4, 12);
+      ctx.fill();
+    }
+    const base = ry + (rowH - 4) / 2 + nameSize * 0.34;
+    ctx.font = font(m.winner === "home" ? 800 : 400, nameSize);
+    ctx.fillStyle = m.winner === "home" ? t.text : t.muted;
+    ctx.textAlign = "right";
+    ctx.fillText(fitText(ctx, m.home_player || "—", nameW - 16), homeRight, base);
+    ctx.textAlign = "center";
+    ctx.font = font(700, nameSize, MONO);
+    ctx.fillStyle = t.accent;
+    ctx.fillText(resultString(m) || "v", resultMid, base);
+    ctx.textAlign = "left";
+    ctx.font = font(m.winner === "away" ? 800 : 400, nameSize);
+    ctx.fillStyle = m.winner === "away" ? t.text : t.muted;
+    ctx.fillText(fitText(ctx, m.away_player || "—", nameW - 16), awayLeft, base);
+
+    // Game/set scores in their columns.
+    ctx.font = font(700, gameSize, MONO);
+    ctx.textAlign = "center";
+    const gBase = ry + (rowH - 4) / 2 + gameSize * 0.36;
+    filled(m).forEach((g, k) => {
+      const gw = g.home === null || g.away === null || g.home === g.away ? null : g.home > g.away ? "home" : "away";
+      ctx.fillStyle = !m.winner || !gw ? t.muted : gw === m.winner ? t.text : t.muted;
+      ctx.globalAlpha = !m.winner || gw === m.winner ? 1 : 0.75;
+      ctx.fillText(formatUnit(sport.id, g), gamesLeft + slotW * k + slotW / 2, gBase);
+      ctx.globalAlpha = 1;
+    });
+    ctx.textAlign = "left";
+  });
+
+  // Thin divider between results and the score columns.
+  ctx.strokeStyle = t.line;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(gamesLeft - gap / 2, y + 4);
+  ctx.lineTo(gamesLeft - gap / 2, y + shown * rowH - 8);
+  ctx.stroke();
+
+  if (shown < n) {
+    ctx.font = font(600, 24);
+    ctx.fillStyle = t.muted;
+    ctx.textAlign = "center";
+    ctx.fillText(`+ ${n - shown} more match${n - shown > 1 ? "es" : ""}`, x + w / 2, y + shown * rowH + 30);
+    ctx.textAlign = "left";
+    return y + shown * rowH + 50;
+  }
+  return y + n * rowH + 20;
+}
+
 export function renderSocial(canvas, data, opts) {
   const { size = "post", theme = "midnight", title, message, footer, showPhoto = true, showGames = true, photo } = opts;
   const { w: W, h: H } = SIZES[size];
@@ -374,51 +482,50 @@ export function renderSocial(canvas, data, opts) {
     }
   } else if (data.matches.length) {
     const avail = bottomLimit - y;
-    const n = data.matches.length;
-    let rowH = Math.min(showGames ? 86 : 64, Math.max(36, avail / n));
-    let shown = n;
-    if (rowH * n > avail) {
-      rowH = 36;
-      shown = Math.max(0, Math.floor(avail / rowH) - 1);
-    }
-    const compact = rowH < 70 || !showGames;
-    const nameSize = compact ? Math.min(28, rowH * 0.52) : 30;
-    const colW = (W - P * 2 - 150) / 2;
-    data.matches.slice(0, shown).forEach((m, i) => {
-      const ry = y + i * rowH;
-      if (i % 2 === 0) {
-        ctx.fillStyle = t.panel;
-        roundRect(ctx, P, ry, W - P * 2, rowH - 6, 14);
-        ctx.fill();
+    if (showGames) {
+      y = drawScoreGrid(ctx, data, sport, t, P, y, W - P * 2, avail);
+    } else {
+      // Names and match results only.
+      const n = data.matches.length;
+      let rowH = Math.min(64, Math.max(36, avail / n));
+      let shown = n;
+      if (rowH * n > avail) {
+        rowH = 36;
+        shown = Math.max(0, Math.floor(avail / rowH) - 1);
       }
-      const mid = ry + (compact ? rowH / 2 + nameSize * 0.32 - 3 : rowH * 0.46);
-      ctx.font = font(m.winner === "home" ? 800 : 400, nameSize);
-      ctx.fillStyle = m.winner === "home" ? t.text : t.muted;
-      ctx.textAlign = "right";
-      ctx.fillText(fitText(ctx, m.home_player || "—", colW - 24), P + colW, mid);
-      ctx.textAlign = "left";
-      ctx.font = font(m.winner === "away" ? 800 : 400, nameSize);
-      ctx.fillStyle = m.winner === "away" ? t.text : t.muted;
-      ctx.fillText(fitText(ctx, m.away_player || "—", colW - 24), W - P - colW, mid);
-      ctx.textAlign = "center";
-      ctx.font = font(700, nameSize, MONO);
-      ctx.fillStyle = t.accent;
-      ctx.fillText(resultString(m) || "v", W / 2, mid);
-      if (!compact) {
-        ctx.font = font(500, 19, MONO);
+      const nameSize = Math.min(28, rowH * 0.52);
+      const colW = (W - P * 2 - 150) / 2;
+      data.matches.slice(0, shown).forEach((m, i) => {
+        const ry = y + i * rowH;
+        if (i % 2 === 0) {
+          ctx.fillStyle = t.panel;
+          roundRect(ctx, P, ry, W - P * 2, rowH - 6, 14);
+          ctx.fill();
+        }
+        const mid = ry + rowH / 2 + nameSize * 0.32 - 3;
+        ctx.font = font(m.winner === "home" ? 800 : 400, nameSize);
+        ctx.fillStyle = m.winner === "home" ? t.text : t.muted;
+        ctx.textAlign = "right";
+        ctx.fillText(fitText(ctx, m.home_player || "—", colW - 24), P + colW, mid);
+        ctx.textAlign = "left";
+        ctx.font = font(m.winner === "away" ? 800 : 400, nameSize);
+        ctx.fillStyle = m.winner === "away" ? t.text : t.muted;
+        ctx.fillText(fitText(ctx, m.away_player || "—", colW - 24), W - P - colW, mid);
+        ctx.textAlign = "center";
+        ctx.font = font(700, nameSize, MONO);
+        ctx.fillStyle = t.accent;
+        ctx.fillText(resultString(m) || "v", W / 2, mid);
+        ctx.textAlign = "left";
+      });
+      if (shown < n) {
+        ctx.font = font(600, 24);
         ctx.fillStyle = t.muted;
-        ctx.fillText(fitText(ctx, gameString(m, "-", sport.id), W - P * 2 - 60), W / 2, ry + rowH * 0.8);
+        ctx.textAlign = "center";
+        ctx.fillText(`+ ${n - shown} more match${n - shown > 1 ? "es" : ""}`, W / 2, y + shown * rowH + 30);
+        ctx.textAlign = "left";
       }
-      ctx.textAlign = "left";
-    });
-    if (shown < n) {
-      ctx.font = font(600, 24);
-      ctx.fillStyle = t.muted;
-      ctx.textAlign = "center";
-      ctx.fillText(`+ ${n - shown} more match${n - shown > 1 ? "es" : ""}`, W / 2, y + shown * rowH + 30);
-      ctx.textAlign = "left";
+      y += Math.min(n, shown + (shown < n ? 1 : 0)) * rowH + 20;
     }
-    y += Math.min(n, shown + (shown < n ? 1 : 0)) * rowH + 20;
   }
 
   // Story: large photo between results and message.
