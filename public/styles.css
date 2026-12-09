@@ -983,3 +983,19 @@ a.btn { text-decoration: none; }
   .invite-btns .btn { justify-content: center; }
   .invite-btns [data-invite="native"][hidden] ~ [data-invite="email"] { grid-column: 1 / -1; }
 }
+
+/* ---------- guide screenshots ---------- */
+.g-shots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 210px); gap: 14px; margin: 10px 0 14px; padding: 4px 2px 10px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.g-shots.single { grid-auto-columns: minmax(150px, 220px); }
+.g-shot { margin: 0; scroll-snap-align: start; }
+.g-phone { border-radius: 18px; overflow: hidden; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: 0 12px 28px -16px rgba(0, 0, 0, .45); aspect-ratio: 1 / 2; }
+.g-phone img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.g-shot figcaption { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--muted); text-align: center; }
+.g-shot .t-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .g-shot .t-light { display: none; }
+  :root:not([data-theme="light"]) .g-shot .t-dark { display: block; }
+}
+:root[data-theme="dark"] .g-shot .t-light { display: none; }
+:root[data-theme="dark"] .g-shot .t-dark { display: block; }
+@media (max-width: 640px) { .g-shots { grid-auto-columns: 62%; } .g-shots.single { grid-auto-columns: 62%; } }

@@ -143,8 +143,8 @@ These are the decisions behind the build, with suggestions for what to do next.
 6. **Store history on the device first.** IndexedDB gives the imgur-style gallery with no accounts and no storage costs.
 
 **Ideas for later:**
-- *League mode*: save the same team names over time and build season tables and player win rates from the uploaded sheets.
+- *League mode*: save the same team names over time and build season tables and player win rates from the uploaded scorecards.
 - *Club branding*: let users upload a club logo and colours for the social card.
-- *Multi-page sheets*: accept several photos for one match.
+- *Multi-page scorecards*: accept several photos for one match.
 - *Shared rate limiting* (for example Upstash Redis) before going public, so the limits hold across serverless instances and nobody can run up your API bill.
 - *Link expiry*: an optional "delete after 30 days" setting for share links.

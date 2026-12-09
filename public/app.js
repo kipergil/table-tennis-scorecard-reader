@@ -372,7 +372,7 @@ function renderFlags() {
   const check = $("#sportCheck");
   check.hidden = d.sport_confidence !== "low";
   if (!check.hidden) {
-    $("#sportCheckText").textContent = `Is this ${sportOf(d).label.toLowerCase()}? The sheet could fit more than one sport.`;
+    $("#sportCheckText").textContent = `Is this ${sportOf(d).label.toLowerCase()}? The scorecard could fit more than one sport.`;
     $$("#sportCheck [data-sport-confirm]").forEach((b) => b.classList.toggle("active", b.dataset.sportConfirm === d.sport));
   }
 }

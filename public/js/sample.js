@@ -1,4 +1,4 @@
-// Demo data plus a drawn "photo" of each sheet, so the app can be tried without an API key.
+// Demo data plus a drawn "photo" of each scorecard, so the app can be tried without an API key.
 import { formatUnit } from "./sports.js";
 
 function build(meta, rows) {
@@ -90,7 +90,7 @@ export const SAMPLE = SAMPLES.table_tennis;
 const HEADINGS = {
   table_tennis: "DIVISION 2 — MATCH SCORECARD",
   padel: "PADEL CLUB CUP — RESULT CARD",
-  pickleball: "PICKLEBALL LADDER — SCORE SHEET",
+  pickleball: "PICKLEBALL LADDER — SCORECARD",
 };
 
 export function drawSamplePhoto(sample = SAMPLE) {
