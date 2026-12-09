@@ -972,11 +972,15 @@ a.btn { text-decoration: none; }
 
 /* ---------- home: about text + share-with-friends card ---------- */
 .about { max-width: 960px; margin: 48px auto 0; text-align: center; }
-.about h2 { font-size: clamp(22px, 4vw, 28px); margin: 0 0 12px; letter-spacing: -.01em; }
-.about p { color: var(--muted); line-height: 1.6; margin: 0 auto 18px; max-width: 720px; }
+.about h2 { font-size: clamp(22px, 4vw, 28px); line-height: 1.25; margin: 0 auto 14px; max-width: 18ch; letter-spacing: -.01em; text-wrap: balance; }
+.about .about-lede { color: var(--muted); font-size: 16px; line-height: 1.6; margin: 0 auto 10px; max-width: 600px; text-wrap: pretty; }
+.about .about-lede:last-of-type { margin-bottom: 22px; }
 .about-points { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; }
-.about-points li { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 14px; line-height: 1.5; color: var(--muted); }
-.about-points b { display: block; color: var(--text); margin-bottom: 2px; }
+.about-points li { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.ap-icon { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--ball-soft); color: var(--accent-text); }
+.ap-icon svg { width: 22px; height: 22px; }
+.about-points b { display: block; font-size: 16px; color: var(--text); margin: 1px 0 3px; }
+.about-points span:not(.ap-icon) { display: block; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
 .invite-card { max-width: 960px; margin: 32px auto 0; display: grid; gap: 14px; }
 .invite-head h2 { margin: 0 0 4px; font-size: 20px; }
 .invite-head p { margin: 0; }
@@ -985,7 +989,8 @@ a.btn { text-decoration: none; }
 .invite-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .invite-btns .btn { text-decoration: none; }
 @media (max-width: 720px) {
-  .about-points { grid-template-columns: 1fr; }
+  .about-points { grid-template-columns: 1fr; gap: 10px; }
+  .about-points li { padding: 14px; align-items: center; }
   .invite-btns { display: grid; grid-template-columns: repeat(2, 1fr); }
   .invite-btns .btn { justify-content: center; }
   .invite-btns [data-invite="native"][hidden] ~ [data-invite="email"] { grid-column: 1 / -1; }
