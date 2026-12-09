@@ -158,8 +158,14 @@ async function handleFile(file) {
     "Almost there…",
   ];
   let i = 0;
-  $("#procStatus").textContent = statuses[0];
-  const ticker = setInterval(() => ($("#procStatus").textContent = statuses[Math.min(++i, statuses.length - 1)]), 3500);
+  const status = $("#procStatus");
+  status.textContent = statuses[0];
+  // Fade between status lines so the change is noticeable but calm.
+  const ticker = setInterval(() => {
+    if (i >= statuses.length - 1) return;
+    status.classList.add("swap");
+    setTimeout(() => { status.textContent = statuses[++i]; status.classList.remove("swap"); }, 220);
+  }, 3500);
   try {
     const res = await fetch("api/extract", {
       method: "POST",

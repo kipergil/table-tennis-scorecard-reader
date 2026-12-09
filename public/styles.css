@@ -209,26 +209,6 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
 .row-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* ---------- processing ---------- */
-.processing { display: grid; grid-template-columns: minmax(0, 360px) 1fr; gap: 40px; align-items: center; max-width: 880px; margin: 40px auto; }
-.proc-photo { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
-.proc-photo img { display: block; width: 100%; max-height: 460px; object-fit: cover; }
-.scanline {
-  position: absolute; left: 0; right: 0; height: 80px; top: -80px;
-  background: linear-gradient(180deg, transparent, var(--ball-line), transparent);
-  animation: scan 1.8s ease-in-out infinite;
-}
-@keyframes scan { to { top: 100%; } }
-.proc-text h2 { font-size: 32px; margin-top: 18px; }
-.proc-text p { color: var(--muted); }
-.rally { position: relative; width: 140px; height: 40px; border-bottom: 2px solid var(--line-strong); }
-.rally::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 2px; height: 14px; background: var(--line-strong); }
-.rally i { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--ball); bottom: 4px; animation: bounce 1s ease-in-out infinite alternate; }
-@keyframes bounce {
-  0% { left: 0; transform: translateY(0); }
-  50% { transform: translateY(-26px); }
-  100% { left: calc(100% - 14px); transform: translateY(0); }
-}
-
 /* ---------- workspace ---------- */
 .ws-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
 .ws-head h2 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; }
@@ -351,7 +331,6 @@ dialog form { text-align: right; margin-top: 10px; }
 }
 @media (max-width: 640px) {
   .steps { grid-template-columns: 1fr; }
-  .processing { grid-template-columns: 1fr; gap: 20px; }
   .fields { grid-template-columns: 1fr 1fr; }
   .scoreline { grid-template-columns: 1fr 56px auto 56px 1fr; gap: 6px; }
   .scoreline .team { font-size: 16px; grid-row: 1; grid-column: 1 / 3; }
@@ -905,4 +884,74 @@ a.btn { text-decoration: none; }
 }
 @media (max-width: 360px) {
   .score-board th.u, .score-board td.u { width: 27px; min-width: 27px; font-size: 13px; }
+}
+
+/* ---------- reading screen: scanner over the photo ---------- */
+.scanner { max-width: 560px; margin: 24px auto 40px; text-align: center; }
+.scan-frame {
+  position: relative; overflow: hidden; border-radius: 22px;
+  background: #0b1220; border: 1px solid var(--line-strong);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .55);
+  min-height: 320px;
+}
+.scan-frame img { display: block; width: 100%; max-height: min(72vh, 720px); object-fit: contain; margin: 0 auto; filter: saturate(.9) brightness(.92); }
+/* faint grid that drifts slowly, like a scanner bed */
+.scan-grid {
+  position: absolute; inset: 0; pointer-events: none; opacity: .18;
+  background-image: linear-gradient(rgba(255,122,26,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,122,26,.5) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(180deg, transparent, #000 20%, #000 70%, transparent);
+  animation: gridDrift 6s linear infinite;
+}
+@keyframes gridDrift { to { background-position: 0 28px, 28px 0; } }
+/* the beam: bright line with a glowing trail, sweeping down and back up */
+.scan-beam { position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; animation: beam 2.8s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+.scan-beam::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 120px;
+  background: linear-gradient(180deg, transparent, rgba(255, 122, 26, .28));
+}
+.scan-beam i {
+  position: absolute; left: -5%; right: -5%; top: -1px; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, #ffd2ae 15%, #fff 50%, #ffd2ae 85%, transparent);
+  box-shadow: 0 0 18px 4px rgba(255, 122, 26, .85), 0 0 60px 12px rgba(255, 122, 26, .35);
+}
+@keyframes beam { from { transform: translateY(0); } to { transform: translateY(100%); } }
+/* viewfinder corners */
+.scan-corner { position: absolute; width: 34px; height: 34px; border: 3px solid var(--ball); pointer-events: none; animation: cornerPulse 1.6s ease-in-out infinite; }
+.scan-corner.tl { top: 14px; left: 14px; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
+.scan-corner.tr { top: 14px; right: 14px; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
+.scan-corner.bl { bottom: 14px; left: 14px; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
+.scan-corner.br { bottom: 14px; right: 14px; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
+@keyframes cornerPulse { 50% { opacity: .45; } }
+/* frosted status panel, centred at the bottom of the photo */
+.scan-status {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  width: min(88%, 420px); padding: 16px 20px 14px; border-radius: 18px; text-align: center;
+  background: rgba(10, 16, 28, .55); color: #fff;
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .6);
+}
+.scan-status h2 { font-size: 19px; font-weight: 800; margin: 6px 0 4px; color: #fff; }
+.scan-status p { margin: 0; font-size: 14px; color: rgba(255, 255, 255, .8); min-height: 1.4em; transition: opacity .22s, transform .22s; }
+.scan-status p.swap { opacity: 0; transform: translateY(4px); }
+.scan-dots { display: inline-flex; gap: 6px; }
+.scan-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--ball); animation: dot 1s ease-in-out infinite; }
+.scan-dots i:nth-child(2) { animation-delay: .15s; }
+.scan-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 100% { transform: translateY(0); opacity: .5; } 40% { transform: translateY(-6px); opacity: 1; } }
+.scan-progress { position: relative; height: 3px; margin-top: 12px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .15); }
+.scan-progress i { position: absolute; top: 0; bottom: 0; width: 35%; border-radius: 3px; background: var(--ball); animation: indet 1.4s ease-in-out infinite; }
+@keyframes indet { from { left: -35%; } to { left: 100%; } }
+.scan-note { margin-top: 14px; font-size: 14px; }
+@media (max-width: 640px) {
+  .scanner { margin: 8px auto 24px; }
+  .scan-frame { border-radius: 18px; min-height: 280px; }
+  .scan-status { bottom: 14px; width: calc(100% - 28px); padding: 14px 16px 12px; }
+  .scan-status h2 { font-size: 17px; }
+  .scan-corner { width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-beam { animation-duration: 8s; }
+  .scan-grid, .scan-corner, .scan-dots i { animation: none; }
 }

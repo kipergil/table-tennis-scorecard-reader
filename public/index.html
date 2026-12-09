@@ -94,13 +94,21 @@
 
     <!-- ======== PROCESSING ======== -->
     <section id="viewProcessing" class="view" hidden>
-      <div class="processing">
-        <div class="proc-photo"><img id="procImg" alt="Uploaded scorecard" /><div class="scanline"></div></div>
-        <div class="proc-text">
-          <div class="rally" aria-hidden="true"><i></i></div>
-          <h2 id="procTitle">Reading your scorecard…</h2>
-          <p id="procStatus">Finding the sport, players and scores.</p>
+      <div class="scanner" aria-busy="true">
+        <div class="scan-frame">
+          <img id="procImg" alt="Your scorecard being read" />
+          <div class="scan-grid" aria-hidden="true"></div>
+          <div class="scan-beam" aria-hidden="true"><i></i></div>
+          <span class="scan-corner tl" aria-hidden="true"></span><span class="scan-corner tr" aria-hidden="true"></span>
+          <span class="scan-corner bl" aria-hidden="true"></span><span class="scan-corner br" aria-hidden="true"></span>
+          <div class="scan-status" role="status" aria-live="polite">
+            <div class="scan-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <h2 id="procTitle">Reading your scorecard…</h2>
+            <p id="procStatus">Finding the sport, players and scores.</p>
+            <div class="scan-progress" aria-hidden="true"><i></i></div>
+          </div>
         </div>
+        <p class="scan-note muted">Usually 5–20 seconds. Keep this page open.</p>
       </div>
     </section>
 
