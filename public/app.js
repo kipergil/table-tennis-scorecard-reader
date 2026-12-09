@@ -636,7 +636,7 @@ function setDetails(open) {
   tg.querySelector(".dt-label").textContent = open ? "Hide match details" : "Match details";
 }
 
-function toggleDetails() {
+function toggleDetails(el) {
   const open = $("#detailsCard").hidden;
   if (open && state.step !== "check") goStep("check");
   setDetails(open);
@@ -645,6 +645,13 @@ function toggleDetails() {
     requestAnimationFrame(() => {
       card.scrollIntoView({ behavior: "smooth", block: "start" });
       $('[data-bind="title"]').focus({ preventScroll: true });
+    });
+  } else if (el && (el.closest(".details-foot") || el.id === "detailsToggle")) {
+    // Closed from the bottom Done or the Matches toggle: land on the Matches card.
+    const m = $(".matches-head").closest(".card");
+    requestAnimationFrame(() => {
+      if (m.getBoundingClientRect().top < 70) m.scrollIntoView({ behavior: "smooth", block: "start" });
+      $("#detailsToggle").focus({ preventScroll: true });
     });
   } else {
     $("#editDetailsBtn").focus({ preventScroll: true });
@@ -706,7 +713,7 @@ const actions = {
   recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast(`Totals recalculated from the ${sportOf(state.card.data).unit.toLowerCase()} scores`); },
   addMatch: () => { state.card.data.matches.push(emptyMatch()); renderMatches(); persist(); },
   gotoShare: () => focusShareCard(),
-  toggleDetails: () => toggleDetails(),
+  toggleDetails: (el) => toggleDetails(el),
   createShare: () =>
     withBusy($("#sdCreate"), async () => {
       const card = state.card;

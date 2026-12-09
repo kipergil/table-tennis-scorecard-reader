@@ -801,7 +801,8 @@ a.btn { text-decoration: none; }
 .edit-btn:hover { background: var(--ball); color: var(--on-ball, #fff); border-color: var(--ball); }
 .edit-btn.active { background: var(--surface); color: var(--muted); border-color: var(--line-strong); }
 .title-row { flex-wrap: wrap; row-gap: 8px; }
-.details-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.details-toggle { gap: 4px; padding-right: 10px; white-space: nowrap; color: var(--accent-text); }
+.details-toggle.open { background: var(--ball-soft); border-color: var(--ball); }
 .details-toggle svg { width: 16px; height: 16px; transition: transform .2s; }
 .details-toggle.open svg { transform: rotate(180deg); }
 .card-head .row-gap { flex-wrap: wrap; justify-content: flex-end; }
@@ -812,3 +813,17 @@ a.btn { text-decoration: none; }
   .matches-head .btn { width: 100%; justify-content: center; }
 }
 @media (max-width: 400px) { .matches-head .rc-more { display: none; } }
+
+/* Matches header: all three controls share one height and baseline */
+.matches-head .btn { min-height: 38px; padding-top: 0; padding-bottom: 0; justify-content: center; }
+.matches-head .row-gap { align-items: center; }
+/* Second Done at the end of the match details panel */
+.details-foot { display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.details-foot .btn { min-width: 120px; justify-content: center; }
+@media (max-width: 560px) {
+  .matches-head .details-toggle { width: auto; }
+  .details-foot .btn { width: 100%; min-height: 44px; }
+}
+.matches-head ~ *, .ws-main .card:has(.matches-head) { scroll-margin-top: 84px; }
+.matches-head [data-action="recalc"] { gap: 0; }
+.matches-head .rc-more { margin-left: .28em; }

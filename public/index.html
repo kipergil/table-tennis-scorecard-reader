@@ -189,13 +189,16 @@
                 <input class="num" data-bind="away_score" inputmode="numeric" aria-label="Away score" />
                 <input class="team right" data-bind="away_team" placeholder="Away team" aria-label="Away team" />
               </div>
+              <div class="details-foot">
+                <button class="btn btn-small" type="button" data-action="toggleDetails">Done</button>
+              </div>
             </div>
 
             <div class="card">
               <div class="card-head matches-head">
                 <h3>Matches</h3>
                 <div class="row-gap">
-                  <button class="link details-toggle" id="detailsToggle" type="button" data-action="toggleDetails" aria-expanded="false" aria-controls="detailsCard"><span class="dt-label">Match details</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button class="btn btn-small btn-ghost details-toggle" id="detailsToggle" type="button" data-action="toggleDetails" aria-expanded="false" aria-controls="detailsCard"><span class="dt-label">Match details</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                   <button class="btn btn-small btn-ghost" data-action="recalc" title="Recompute winners and the overall score from the scores entered">Recalculate<span class="rc-more"> totals</span></button>
                   <button class="btn btn-small btn-ghost" data-action="addMatch">+ Match</button>
                 </div>
