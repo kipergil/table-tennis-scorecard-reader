@@ -777,3 +777,20 @@ a.btn { text-decoration: none; }
   .ws-photo .flags ul { font-size: 13px; }
   #stepCheck .step-intro { font-size: 14px; margin-bottom: 10px; }
 }
+
+/* ---------- guide: scoring rules as stacked cards on phones ---------- */
+.guide-body, .guide-body .card { min-width: 0; }
+@media (max-width: 640px) {
+  #g-sports .table-wrap { overflow: visible; margin: 0; }
+  .guide-table { min-width: 0; }
+  .guide-table thead { display: none; }
+  .guide-table, .guide-table tbody, .guide-table tr, .guide-table td { display: block; width: 100%; }
+  .guide-table tr { border-top: 1px solid var(--line); padding: 12px 0; }
+  .guide-table tr:first-child { border-top: 0; padding-top: 4px; }
+  .guide-table td { border: 0; padding: 3px 0 3px 114px; position: relative; }
+  .guide-table td::before { content: attr(data-label); position: absolute; left: 0; top: 6px; width: 104px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .guide-table td:first-child { display: flex; align-items: center; font-size: 17px; padding: 0 0 6px; white-space: normal; }
+  .guide-table td:first-child::before { display: none; }
+}
+
+.guide-table .nw { white-space: nowrap; }
