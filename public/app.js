@@ -148,7 +148,9 @@ async function handleFile(file) {
     return toast("Couldn't open that image. Try a JPEG or PNG.", true);
   }
   $("#procImg").src = image;
+  $("#procBg").src = image;
   show("Processing");
+  const stopBeam = startBeam();
   const pref = getSportPref();
   $("#procTitle").textContent = pref === "auto" ? "Reading your scorecard…" : `Reading your ${SPORTS[pref].label.toLowerCase()} scorecard…`;
   const statuses = [
@@ -184,7 +186,29 @@ async function handleFile(file) {
     toast(err.message === "Failed to fetch" ? "Network error. Check your connection and retry." : err.message, true);
   } finally {
     clearInterval(ticker);
+    stopBeam();
   }
+}
+
+// Sweeps the scan beam down and back up the photo. Driven by requestAnimationFrame rather than a
+// CSS animation, so it keeps moving on phones that pause or reduce CSS animations.
+function startBeam() {
+  const beam = $(".scan-beam"), box = $(".scan-photo");
+  const period = matchMedia("(prefers-reduced-motion: reduce)").matches ? 3600 : 2200; // ms per sweep
+  const t0 = performance.now();
+  let raf = 0, lastUp = null;
+  const frame = (now) => {
+    const h = box.clientHeight;
+    const phase = ((now - t0) / period) % 2;            // 0..2: down then up
+    const up = phase > 1;
+    const x = up ? 2 - phase : phase;
+    const eased = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; // ease in-out
+    beam.style.transform = `translate3d(0, ${(eased * h).toFixed(1)}px, 0)`;
+    if (up !== lastUp) { beam.classList.toggle("up", up); lastUp = up; }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
 }
 
 async function createCard(image, data) {
