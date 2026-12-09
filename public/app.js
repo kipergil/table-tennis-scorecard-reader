@@ -954,3 +954,31 @@ $("#leaveDialog").addEventListener("click", (e) => {
   if (b) onLeaveChoice(b.dataset.leave);
   else if (e.target === e.currentTarget) $("#leaveDialog").close(); // backdrop click = keep editing
 });
+
+// ---------- "Share with friends" invite card (home page) ----------
+(function initInvite() {
+  const url = "https://snapscorecard.vercel.app";
+  const text = "Snap a photo of a table tennis, padel or pickleball scorecard and get the results as a shareable image, link or PDF:";
+  const e = encodeURIComponent;
+  const links = {
+    whatsapp: `https://wa.me/?text=${e(text + " " + url)}`,
+    telegram: `https://t.me/share/url?url=${e(url)}&text=${e(text)}`,
+    x: `https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`,
+    email: `mailto:?subject=${e("Try SnapScoreCard")}&body=${e(text + "\n\n" + url)}`,
+  };
+  const input = $("#inviteUrl");
+  if (!input) return;
+  input.value = url;
+  for (const [k, href] of Object.entries(links)) { const a = $(`[data-invite="${k}"]`); if (a) a.href = href; }
+  const native = $('[data-invite="native"]');
+  if (navigator.share) native.hidden = false;
+  native.addEventListener("click", async () => {
+    try { await navigator.share({ title: "SnapScoreCard", text, url }); } catch {}
+  });
+  input.addEventListener("focus", () => input.select());
+  $('[data-invite="copy"]').addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to a friend!"); }
+    catch { input.select(); toast("Press Ctrl+C / ⌘C to copy", true); }
+  });
+})();

@@ -955,3 +955,24 @@ a.btn { text-decoration: none; }
   .scan-beam { animation-duration: 8s; }
   .scan-grid, .scan-corner, .scan-dots i { animation: none; }
 }
+
+/* ---------- home: about text + share-with-friends card ---------- */
+.about { max-width: 960px; margin: 48px auto 0; text-align: center; }
+.about h2 { font-size: clamp(22px, 4vw, 28px); margin: 0 0 12px; letter-spacing: -.01em; }
+.about p { color: var(--muted); line-height: 1.6; margin: 0 auto 18px; max-width: 720px; }
+.about-points { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; }
+.about-points li { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 14px; line-height: 1.5; color: var(--muted); }
+.about-points b { display: block; color: var(--text); margin-bottom: 2px; }
+.invite-card { max-width: 960px; margin: 32px auto 0; display: grid; gap: 14px; }
+.invite-head h2 { margin: 0 0 4px; font-size: 20px; }
+.invite-head p { margin: 0; }
+.invite-link { display: flex; gap: 8px; }
+.invite-link input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.invite-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.invite-btns .btn { text-decoration: none; }
+@media (max-width: 720px) {
+  .about-points { grid-template-columns: 1fr; }
+  .invite-btns { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .invite-btns .btn { justify-content: center; }
+  .invite-btns [data-invite="native"][hidden] ~ [data-invite="email"] { grid-column: 1 / -1; }
+}
