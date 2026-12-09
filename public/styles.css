@@ -531,7 +531,10 @@ a.btn { text-decoration: none; }
 .guide-body details:first-of-type { margin-top: 8px; }
 .guide-body summary { cursor: pointer; font-weight: 700; }
 .guide-body details p { margin: 8px 0 0; color: var(--muted); }
-.guide-cta { margin: 24px 0 0; }
+.guide-body .guide-cta { margin: 28px 0 6px; text-align: center; }
+.guide-body .guide-cta p { margin: 0 0 12px; color: var(--muted); }
+.guide-body .guide-cta .btn { min-width: 240px; justify-content: center; }
+@media (max-width: 640px) { .guide-body .guide-cta .btn { width: 100%; min-width: 0; } }
 
 /* Download grids now hold fewer formats. */
 .ws-actions .export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -830,9 +833,13 @@ a.btn { text-decoration: none; }
   /* Phones: New scorecard shares a row with Edit details */
   .ws-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px; align-items: center; }
   .ws-head > div:first-child, .ws-head .title-row { display: contents; }
-  .ws-head .eyebrow, .ws-head h2 { grid-column: 1 / -1; }
-  .ws-head .edit-btn { grid-column: 1; justify-self: start; }
-  .ws-head-actions { grid-column: 2; justify-content: flex-end; }
+  .ws-head .eyebrow { grid-column: 1 / -1; grid-row: 1; }
+  .ws-head h2 { grid-column: 1 / -1; grid-row: 2; }
+  .ws-head .edit-btn { grid-column: 1; grid-row: 3; justify-self: start; }
+  .ws-head-actions { display: contents; }
+  .ws-head .new-card-btn { grid-column: 2; grid-row: 3; justify-self: end; }
+  /* the public-link pill gets a row of its own so it never covers Edit details */
+  .ws-head #sharePill { grid-column: 1 / -1; grid-row: 4; justify-self: start; }
   #stepCheck .step-actions .cancel-btn { flex: 0 0 auto; }
   .confirm-actions { flex-direction: column-reverse; }
   .confirm-actions .btn { width: 100%; justify-content: center; min-height: 44px; }
@@ -965,11 +972,15 @@ a.btn { text-decoration: none; }
 
 /* ---------- home: about text + share-with-friends card ---------- */
 .about { max-width: 960px; margin: 48px auto 0; text-align: center; }
-.about h2 { font-size: clamp(22px, 4vw, 28px); margin: 0 0 12px; letter-spacing: -.01em; }
-.about p { color: var(--muted); line-height: 1.6; margin: 0 auto 18px; max-width: 720px; }
+.about h2 { font-size: clamp(22px, 4vw, 28px); line-height: 1.25; margin: 0 auto 14px; max-width: 18ch; letter-spacing: -.01em; text-wrap: balance; }
+.about .about-lede { color: var(--muted); font-size: 16px; line-height: 1.6; margin: 0 auto 10px; max-width: 600px; text-wrap: pretty; }
+.about .about-lede:last-of-type { margin-bottom: 22px; }
 .about-points { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; }
-.about-points li { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 14px; line-height: 1.5; color: var(--muted); }
-.about-points b { display: block; color: var(--text); margin-bottom: 2px; }
+.about-points li { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.ap-icon { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--ball-soft); color: var(--accent-text); }
+.ap-icon svg { width: 22px; height: 22px; }
+.about-points b { display: block; font-size: 16px; color: var(--text); margin: 1px 0 3px; }
+.about-points span:not(.ap-icon) { display: block; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
 .invite-card { max-width: 960px; margin: 32px auto 0; display: grid; gap: 14px; }
 .invite-head h2 { margin: 0 0 4px; font-size: 20px; }
 .invite-head p { margin: 0; }
@@ -978,7 +989,8 @@ a.btn { text-decoration: none; }
 .invite-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .invite-btns .btn { text-decoration: none; }
 @media (max-width: 720px) {
-  .about-points { grid-template-columns: 1fr; }
+  .about-points { grid-template-columns: 1fr; gap: 10px; }
+  .about-points li { padding: 14px; align-items: center; }
   .invite-btns { display: grid; grid-template-columns: repeat(2, 1fr); }
   .invite-btns .btn { justify-content: center; }
   .invite-btns [data-invite="native"][hidden] ~ [data-invite="email"] { grid-column: 1 / -1; }
@@ -999,3 +1011,6 @@ a.btn { text-decoration: none; }
 :root[data-theme="dark"] .g-shot .t-light { display: none; }
 :root[data-theme="dark"] .g-shot .t-dark { display: block; }
 @media (max-width: 640px) { .g-shots { grid-auto-columns: 62%; } .g-shots.single { grid-auto-columns: 62%; } }
+
+/* scorecard header: Edit details, the public-link pill and New scorecard share one height */
+.ws-head .edit-btn, .ws-head #sharePill, .ws-head .new-card-btn { height: 38px; padding-top: 0; padding-bottom: 0; box-sizing: border-box; display: inline-flex; align-items: center; }
