@@ -40,7 +40,7 @@
     <section id="viewUpload" class="view">
       <div class="hero">
         <p class="eyebrow">Scorecards for table tennis, padel &amp; pickleball</p>
-        <h1>Snap the sheet.<br /><em>Share the result.</em></h1>
+        <h1>Snap the scorecard.<br /><em>Share the result.</em></h1>
         <p class="lede">Upload a photo of any league or match scorecard. We work out the sport and read it, you check it, then download a clean PDF, post the result to Instagram or send round a link.</p>
       </div>
 
@@ -82,6 +82,33 @@
         <li><span>3</span><div><b>Download &amp; share</b><p>PDF, Word or CSV, a 1080px image for Instagram, and a public link to send round the club.</p></div></li>
       </ol>
       <p class="guide-link"><button class="link" type="button" data-action="help">Read the full guide: how to get the best results →</button></p>
+      <section class="about" aria-labelledby="aboutTitle">
+        <h2 id="aboutTitle">Paper scorecards, ready to share in seconds</h2>
+        <p>After a match the result usually lives on a crumpled paper scorecard. SnapScoreCard turns that scorecard into something you can use: take a photo, and AI reads the players, games and totals for you. Check the scores, then post a clean image to Instagram or your club chat, send a public results link, or download a PDF, Word or CSV copy.</p>
+        <ul class="about-points">
+          <li><b>Three sports.</b> Table tennis, padel and pickleball, singles, doubles and team leagues.</li>
+          <li><b>Nothing to install.</b> Works in your phone's browser. No account or sign-up.</li>
+          <li><b>Private by default.</b> Your cards stay on your device until you choose to share a link.</li>
+        </ul>
+      </section>
+      <section class="card invite-card" aria-labelledby="inviteTitle">
+        <div class="invite-head">
+          <h2 id="inviteTitle">Share SnapScoreCard with friends</h2>
+          <p class="muted">Know a captain, club or teammate still typing up results? Send them the app.</p>
+        </div>
+        <div class="invite-link">
+          <input id="inviteUrl" type="text" readonly aria-label="App link" value="https://snapscorecard.vercel.app" />
+          <button class="btn btn-small" type="button" data-invite="copy">Copy link</button>
+        </div>
+        <div class="invite-btns">
+          <button class="btn btn-small" type="button" data-invite="native" hidden>Share…</button>
+          <a class="btn btn-small btn-ghost" data-invite="whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="btn btn-small btn-ghost" data-invite="telegram" target="_blank" rel="noopener">Telegram</a>
+          <a class="btn btn-small btn-ghost" data-invite="x" target="_blank" rel="noopener">X</a>
+          <a class="btn btn-small btn-ghost" data-invite="facebook" target="_blank" rel="noopener">Facebook</a>
+          <a class="btn btn-small btn-ghost" data-invite="email">Email</a>
+        </div>
+      </section>
       <aside class="card kofi-card" aria-labelledby="kofiTitle1">
         <span class="kofi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 3.5c-.6.8-.6 1.6 0 2.4M11.5 3.5c-.6.8-.6 1.6 0 2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
         <div class="kofi-text">
@@ -94,13 +121,24 @@
 
     <!-- ======== PROCESSING ======== -->
     <section id="viewProcessing" class="view" hidden>
-      <div class="processing">
-        <div class="proc-photo"><img id="procImg" alt="Uploaded scorecard" /><div class="scanline"></div></div>
-        <div class="proc-text">
-          <div class="rally" aria-hidden="true"><i></i></div>
-          <h2 id="procTitle">Reading your scorecard…</h2>
-          <p id="procStatus">Finding the sport, players and scores.</p>
+      <div class="scanner" aria-busy="true">
+        <div class="scan-frame">
+          <img id="procBg" class="scan-bg" alt="" aria-hidden="true" />
+          <div class="scan-photo">
+            <img id="procImg" alt="Your scorecard being read" />
+            <div class="scan-grid" aria-hidden="true"></div>
+            <div class="scan-beam" aria-hidden="true"><i></i></div>
+            <span class="scan-corner tl" aria-hidden="true"></span><span class="scan-corner tr" aria-hidden="true"></span>
+            <span class="scan-corner bl" aria-hidden="true"></span><span class="scan-corner br" aria-hidden="true"></span>
+          </div>
+          <div class="scan-status" role="status" aria-live="polite">
+            <div class="scan-head"><div class="scan-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <h2 id="procTitle">Reading your scorecard…</h2></div>
+            <p id="procStatus">Finding the sport, players and scores.</p>
+            <div class="scan-progress" aria-hidden="true"><i></i></div>
+          </div>
         </div>
+        <p class="scan-note muted">Usually 5–20 seconds. Keep this page open.</p>
       </div>
     </section>
 
@@ -382,11 +420,15 @@
           <div>
             <h3>Take or upload the photo</h3>
             <p>On the home page, use <b>Take photo</b> on your phone, <b>Browse files</b> to pick a picture you already have, drag a photo onto the card, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
+            <div class="g-shots">
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/upload-light.webp" alt="The upload screen with sport pills, Browse files and Take photo buttons" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/upload-dark.webp" alt="The upload screen with sport pills, Browse files and Take photo buttons" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>Choose the sport, then take or pick a photo</figcaption></figure>
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/scanning-light.webp" alt="The reading screen: a scanning line over the scorecard photo and a status panel" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/scanning-dark.webp" alt="The reading screen: a scanning line over the scorecard photo and a status panel" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>The photo is scanned while AI reads it</figcaption></figure>
+            </div>
             <ul class="g-tips">
-              <li><b>Fill the frame</b> with the whole sheet, including the header with team names, date and competition.</li>
-              <li><b>Shoot from above</b> and keep the sheet flat. A slight angle is fine; heavy folds and shadows across numbers are not.</li>
-              <li><b>Use good light.</b> Avoid flash glare on glossy sheets, and turn the sheet so writing reads the right way up.</li>
-              <li>One sheet per photo. Large phone photos are fine: they are shrunk automatically before upload.</li>
+              <li><b>Fill the frame</b> with the whole scorecard, including the header with team names, date and competition.</li>
+              <li><b>Shoot from above</b> and keep the scorecard flat. A slight angle is fine; heavy folds and shadows across numbers are not.</li>
+              <li><b>Use good light.</b> Avoid flash glare on glossy cards, and turn the scorecard so writing reads the right way up.</li>
+              <li>One scorecard per photo. Large phone photos are fine: they are shrunk automatically before upload.</li>
             </ul>
             <p class="muted">Reading usually takes 5–20 seconds. Want to look around first? <button class="link" type="button" data-action="sample">Try a sample card</button>.</p>
           </div>
@@ -411,7 +453,12 @@
           <span class="g-num">3</span>
           <div>
             <h3>Review and fix the scores</h3>
-            <p>After reading, you land on step 1, <b>Check scores</b>: the photo beside everything that was read. Players and every game or set are editable straight away. The title, sport, competition, date, venue, format, team names and overall score open with <b>Edit details</b> next to the title, or <b>Match details</b> above the matches table. When it all matches the sheet, press <b>Looks right · Continue</b>.</p>
+            <p>After reading, you land on step 1, <b>Check scores</b>: the photo beside everything that was read. Players and every game or set are editable straight away. The title, sport, competition, date, venue, format, team names and overall score open with <b>Edit details</b> next to the title, or <b>Match details</b> above the matches table. When it all matches the scorecard, press <b>Looks right · Continue</b>.</p>
+            <div class="g-shots">
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/check-light.webp" alt="The Check scores step with the title, Edit details button and double-check notes" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/check-dark.webp" alt="The Check scores step with the title, Edit details button and double-check notes" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>Check scores: notes on what to double-check</figcaption></figure>
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/matches-light.webp" alt="Match cards with editable game scores" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/matches-dark.webp" alt="Match cards with editable game scores" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>Every game is editable</figcaption></figure>
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/details-light.webp" alt="The match details panel with sport, title, competition, venue, format and date" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/details-dark.webp" alt="The match details panel with sport, title, competition, venue, format and date" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>Edit details: title, teams, date and more</figcaption></figure>
+            </div>
             <ul class="g-tips">
               <li><b>Double-check these</b> (under the photo) lists values that were hard to read and scores that break the sport's rules.</li>
               <li>Scores that can't be right, like 11-10 in table tennis or 7-3 in padel, get a <b>red outline</b>. Hover over one to see why.</li>
@@ -428,6 +475,10 @@
           <div>
             <h3>Make the social image</h3>
             <p>On step 2, <b>Choose</b>, pick <b>Post to social</b> for a ready-made result graphic. Every change shows straight away in the preview, and <b>Share image…</b> sends it straight to Instagram or another app on your phone (or <b>Download image</b> saves it).</p>
+            <div class="g-shots">
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/choose-light.webp" alt="The Choose step with Post to social, Share a link and Download files" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/choose-dark.webp" alt="The Choose step with Post to social, Share a link and Download files" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>Pick what you want to do</figcaption></figure>
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/social-light.webp" alt="The social image preview with Download image and Share image buttons" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/social-dark.webp" alt="The social image preview with Download image and Share image buttons" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>Preview, then download or share</figcaption></figure>
+            </div>
             <ul class="g-tips">
               <li><b>Size:</b> Post 4:5 (best for the Instagram feed), Square, or Story 9:16.</li>
               <li><b>Headline, message and hashtags:</b> add a line like "Top of the table!". Hashtags default to the sport's usual tags.</li>
@@ -443,6 +494,9 @@
           <div>
             <h3>Download a copy</h3>
             <p>Pick <b>Download files</b> on the Choose step to save the scorecard to your device:</p>
+            <div class="g-shots single">
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/download-light.webp" alt="The Download files step with PDF, Word, CSV and JSON options" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/download-dark.webp" alt="The Download files step with PDF, Word, CSV and JSON options" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>PDF, Word, CSV or JSON</figcaption></figure>
+            </div>
             <ul class="g-tips">
               <li><b>PDF</b> for printing or club records, optionally with the original photo on a second page.</li>
               <li><b>Word</b> to edit further, <b>CSV</b> for spreadsheets, <b>JSON</b> for developers.</li>
@@ -456,6 +510,9 @@
           <div>
             <h3>Share with other people</h3>
             <p>Pick <b>Share a link</b> on the Choose step to send the result to others:</p>
+            <div class="g-shots single">
+              <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/link-light.webp" alt="The Share a link step with the Create public link button" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/link-dark.webp" alt="The Share a link step with the Create public link button" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>One tap makes a public page</figcaption></figure>
+            </div>
             <ul class="g-tips">
               <li><b>Create public link</b> makes a page anyone can open, with no account: the result, match table, social image and photo. It previews nicely in WhatsApp, iMessage and Facebook.</li>
               <li>After editing a shared card you'll see <b>Public link needs update</b>. Press <b>Update link</b> to publish the changes; the link stays the same.</li>

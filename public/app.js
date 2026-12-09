@@ -148,7 +148,9 @@ async function handleFile(file) {
     return toast("Couldn't open that image. Try a JPEG or PNG.", true);
   }
   $("#procImg").src = image;
+  $("#procBg").src = image;
   show("Processing");
+  const stopBeam = startBeam();
   const pref = getSportPref();
   $("#procTitle").textContent = pref === "auto" ? "Reading your scorecard…" : `Reading your ${SPORTS[pref].label.toLowerCase()} scorecard…`;
   const statuses = [
@@ -158,8 +160,14 @@ async function handleFile(file) {
     "Almost there…",
   ];
   let i = 0;
-  $("#procStatus").textContent = statuses[0];
-  const ticker = setInterval(() => ($("#procStatus").textContent = statuses[Math.min(++i, statuses.length - 1)]), 3500);
+  const status = $("#procStatus");
+  status.textContent = statuses[0];
+  // Fade between status lines so the change is noticeable but calm.
+  const ticker = setInterval(() => {
+    if (i >= statuses.length - 1) return;
+    status.classList.add("swap");
+    setTimeout(() => { status.textContent = statuses[++i]; status.classList.remove("swap"); }, 220);
+  }, 3500);
   try {
     const res = await fetch("api/extract", {
       method: "POST",
@@ -178,7 +186,29 @@ async function handleFile(file) {
     toast(err.message === "Failed to fetch" ? "Network error. Check your connection and retry." : err.message, true);
   } finally {
     clearInterval(ticker);
+    stopBeam();
   }
+}
+
+// Sweeps the scan beam down and back up the photo. Driven by requestAnimationFrame rather than a
+// CSS animation, so it keeps moving on phones that pause or reduce CSS animations.
+function startBeam() {
+  const beam = $(".scan-beam"), box = $(".scan-photo");
+  const period = matchMedia("(prefers-reduced-motion: reduce)").matches ? 3600 : 2200; // ms per sweep
+  const t0 = performance.now();
+  let raf = 0, lastUp = null;
+  const frame = (now) => {
+    const h = box.clientHeight;
+    const phase = ((now - t0) / period) % 2;            // 0..2: down then up
+    const up = phase > 1;
+    const x = up ? 2 - phase : phase;
+    const eased = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; // ease in-out
+    beam.style.transform = `translate3d(0, ${(eased * h).toFixed(1)}px, 0)`;
+    if (up !== lastUp) { beam.classList.toggle("up", up); lastUp = up; }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
 }
 
 async function createCard(image, data) {
@@ -342,7 +372,7 @@ function renderFlags() {
   const check = $("#sportCheck");
   check.hidden = d.sport_confidence !== "low";
   if (!check.hidden) {
-    $("#sportCheckText").textContent = `Is this ${sportOf(d).label.toLowerCase()}? The sheet could fit more than one sport.`;
+    $("#sportCheckText").textContent = `Is this ${sportOf(d).label.toLowerCase()}? The scorecard could fit more than one sport.`;
     $$("#sportCheck [data-sport-confirm]").forEach((b) => b.classList.toggle("active", b.dataset.sportConfirm === d.sport));
   }
 }
@@ -948,3 +978,31 @@ $("#leaveDialog").addEventListener("click", (e) => {
   if (b) onLeaveChoice(b.dataset.leave);
   else if (e.target === e.currentTarget) $("#leaveDialog").close(); // backdrop click = keep editing
 });
+
+// ---------- "Share with friends" invite card (home page) ----------
+(function initInvite() {
+  const url = "https://snapscorecard.vercel.app";
+  const text = "Snap a photo of a table tennis, padel or pickleball scorecard and get the results as a shareable image, link or PDF:";
+  const e = encodeURIComponent;
+  const links = {
+    whatsapp: `https://wa.me/?text=${e(text + " " + url)}`,
+    telegram: `https://t.me/share/url?url=${e(url)}&text=${e(text)}`,
+    x: `https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`,
+    email: `mailto:?subject=${e("Try SnapScoreCard")}&body=${e(text + "\n\n" + url)}`,
+  };
+  const input = $("#inviteUrl");
+  if (!input) return;
+  input.value = url;
+  for (const [k, href] of Object.entries(links)) { const a = $(`[data-invite="${k}"]`); if (a) a.href = href; }
+  const native = $('[data-invite="native"]');
+  if (navigator.share) native.hidden = false;
+  native.addEventListener("click", async () => {
+    try { await navigator.share({ title: "SnapScoreCard", text, url }); } catch {}
+  });
+  input.addEventListener("focus", () => input.select());
+  $('[data-invite="copy"]').addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to a friend!"); }
+    catch { input.select(); toast("Press Ctrl+C / ⌘C to copy", true); }
+  });
+})();
