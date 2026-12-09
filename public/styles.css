@@ -827,3 +827,13 @@ a.btn { text-decoration: none; }
 .matches-head ~ *, .ws-main .card:has(.matches-head) { scroll-margin-top: 84px; }
 .matches-head [data-action="recalc"] { gap: 0; }
 .matches-head .rc-more { margin-left: .28em; }
+
+/* Match details: competition and venue full width, format + date side by side */
+.details-card .f-half { grid-column: span 2; }
+.details-card .f-half[hidden] { display: none; }
+@media (max-width: 640px) { .details-card .f-half { grid-column: span 1; } }
+@media (max-width: 640px) {
+  /* Phones: pickleball's "Games to" sits next to Sport instead of on a row of its own */
+  .details-card .fields > label:first-child { order: -2; }
+  .details-card #fPointsTo { order: -1; }
+}
