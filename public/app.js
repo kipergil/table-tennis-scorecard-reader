@@ -81,6 +81,7 @@ async function route() {
   await flushSave();
   const hash = location.hash;
   const cardRoute = /^#\/card\/([^/]+)(?:\/([a-z]+))?$/.exec(hash);
+  if (!cardRoute || cardRoute[1] !== state.freshId) state.freshId = null; // left the just-read card
   if (cardRoute) {
     const [, id, step] = cardRoute;
     if (state.card?.id === id) {
@@ -193,6 +194,7 @@ async function createCard(image, data) {
   };
   await saveCard(card);
   updateHistoryCount();
+  state.freshId = card.id; // just read in this session: Cancel may offer to discard it
   await openCard(card, "check"); // a fresh read always starts by checking the scores
 }
 
@@ -277,7 +279,7 @@ async function shareRequest(method, path, body, token) {
   let out = {};
   try { out = await res.json(); } catch { /* non-JSON */ }
   if (!res.ok) {
-    const err = new Error(res.status === 404 && !out.error ? "Sharing needs the RallySheet server (npm start)." : out.error || `Request failed (${res.status}).`);
+    const err = new Error(res.status === 404 && !out.error ? "Sharing needs the SnapScoreCard server (npm start)." : out.error || `Request failed (${res.status}).`);
     err.status = res.status;
     throw err;
   }
@@ -461,7 +463,8 @@ function drawSocial() {
 }
 
 function canvasBlob() {
-  return new Promise((resolve) => $("#socialCanvas").toBlob(resolve, "image/png"));
+  // JPEG at high quality: ~5-8x smaller than PNG and visually the same (Instagram re-encodes to JPEG anyway).
+  return new Promise((resolve) => $("#socialCanvas").toBlob(resolve, "image/jpeg", 0.92));
 }
 
 async function freshCanvasBlob() {
@@ -628,11 +631,15 @@ function setDetails(open) {
   const btn = $("#editDetailsBtn");
   btn.setAttribute("aria-expanded", String(open));
   btn.classList.toggle("active", open);
-  btn.setAttribute("aria-label", open ? "Hide match details" : "Edit match details");
   btn.title = open ? "Hide match details" : "Edit match details";
+  btn.querySelector(".edit-label").textContent = open ? "Hide details" : "Edit details";
+  const tg = $("#detailsToggle");
+  tg.setAttribute("aria-expanded", String(open));
+  tg.classList.toggle("open", open);
+  tg.querySelector(".dt-label").textContent = open ? "Hide match details" : "Match details";
 }
 
-function toggleDetails() {
+function toggleDetails(el) {
   const open = $("#detailsCard").hidden;
   if (open && state.step !== "check") goStep("check");
   setDetails(open);
@@ -641,6 +648,13 @@ function toggleDetails() {
     requestAnimationFrame(() => {
       card.scrollIntoView({ behavior: "smooth", block: "start" });
       $('[data-bind="title"]').focus({ preventScroll: true });
+    });
+  } else if (el && (el.closest(".details-foot") || el.id === "detailsToggle")) {
+    // Closed from the bottom Done or the Matches toggle: land on the Matches card.
+    const m = $(".matches-head").closest(".card");
+    requestAnimationFrame(() => {
+      if (m.getBoundingClientRect().top < 70) m.scrollIntoView({ behavior: "smooth", block: "start" });
+      $("#detailsToggle").focus({ preventScroll: true });
     });
   } else {
     $("#editDetailsBtn").focus({ preventScroll: true });
@@ -684,10 +698,44 @@ async function renderHistory() {
   show("History");
 }
 
+/* ---------------- leave / discard a just-read card ---------------- */
+
+async function onLeaveChoice(choice) {
+  $("#leaveDialog").close();
+  if (choice === "stay") return;
+  const c = state.card;
+  if (choice === "discard" && c) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    await deleteCard(c.id);
+    state.card = null;
+    state.freshId = null;
+    updateHistoryCount();
+    location.hash = "";
+    show("Upload");
+    toast("Scorecard discarded");
+    return;
+  }
+  await actions.newCard();
+}
+
 /* ---------------- actions ---------------- */
 
 const actions = {
-  home: () => { location.hash = ""; show("Upload"); },
+  home: () => { state.freshId = null; location.hash = ""; show("Upload"); },
+  newCard: async () => {
+    state.freshId = null; // once you leave a card it's kept, so Cancel won't offer to discard it later
+    await flushSave();
+    location.hash = "";
+    show("Upload");
+    toast("Saved in History. Upload the next scorecard.");
+  },
+  cancelCard: () => {
+    const c = state.card;
+    const untouched = c && state.freshId === c.id && !c.share && !Object.keys(state.done || {}).length;
+    if (!untouched) return actions.newCard();
+    $("#leaveDialog").showModal();
+  },
   history: () => { location.hash = "#/history"; },
   links: () => { location.hash = "#/links"; },
   help: () => { location.hash = "#/help"; },
@@ -702,7 +750,7 @@ const actions = {
   recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast(`Totals recalculated from the ${sportOf(state.card.data).unit.toLowerCase()} scores`); },
   addMatch: () => { state.card.data.matches.push(emptyMatch()); renderMatches(); persist(); },
   gotoShare: () => focusShareCard(),
-  toggleDetails: () => toggleDetails(),
+  toggleDetails: (el) => toggleDetails(el),
   createShare: () =>
     withBusy($("#sdCreate"), async () => {
       const card = state.card;
@@ -759,12 +807,12 @@ const actions = {
   },
   downloadImage: async () => {
     const blob = await freshCanvasBlob();
-    download(blob, `${slug(state.card.data)}-${state.card.social.size}.png`);
+    download(blob, `${slug(state.card.data)}-${state.card.social.size}.jpg`);
     markDone("social", "Image saved");
   },
   shareImage: async () => {
     const blob = await freshCanvasBlob();
-    const file = new File([blob], `${slug(state.card.data)}.png`, { type: "image/png" });
+    const file = new File([blob], `${slug(state.card.data)}.jpg`, { type: "image/jpeg" });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: displayTitle(state.card.data), text: state.card.social.message || undefined });
@@ -894,3 +942,9 @@ $(".guide-toc").addEventListener("click", (e) => {
 renderSportPicker();
 updateHistoryCount();
 route();
+
+$("#leaveDialog").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-leave]");
+  if (b) onLeaveChoice(b.dataset.leave);
+  else if (e.target === e.currentTarget) $("#leaveDialog").close(); // backdrop click = keep editing
+});

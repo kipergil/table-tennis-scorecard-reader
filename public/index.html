@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RallySheet — Scorecard Reader</title>
+  <title>SnapScoreCard — AI scorecard reader</title>
   <meta name="description" content="Snap a table tennis, padel or pickleball scorecard. Get a clean digital copy and an Instagram-ready result card." />
   <meta name="theme-color" content="#0b1a2e" />
   <script>try{var t=localStorage.getItem("rallysheet.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -13,13 +13,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <!-- Umami: page views only. data-exclude-hash keeps #/card/<id> routes out of the recorded URL. -->
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="table-tennis-scorecard-reader.vercel.app" data-exclude-hash="true"></script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="snapscorecard.vercel.app" data-exclude-hash="true"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" data-action="home" aria-label="RallySheet home">
+    <a class="brand" href="#" data-action="home" aria-label="SnapScoreCard home">
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="currentColor"/><rect x="19" y="20" width="4" height="10" rx="2" transform="rotate(-45 21 25)" fill="currentColor"/><circle cx="26" cy="7" r="3.2" fill="var(--ball)"/></svg>
-      <span>Rally<b>Sheet</b></span>
+      <span>SnapScore<b>Card</b></span>
     </a>
     <div class="top-actions">
       <nav id="mainNav" aria-label="Main">
@@ -85,8 +85,8 @@
       <aside class="card kofi-card" aria-labelledby="kofiTitle1">
         <span class="kofi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 3.5c-.6.8-.6 1.6 0 2.4M11.5 3.5c-.6.8-.6 1.6 0 2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
         <div class="kofi-text">
-          <h3 id="kofiTitle1">Enjoying RallySheet?</h3>
-          <p>It's free, with no ads or sign-ups. If it saves you time after league night, you can support <b>@kipergil</b>, who builds it, with a coffee.</p>
+          <h3 id="kofiTitle1">Enjoying SnapScoreCard?</h3>
+          <p>It's free, with no ads or sign-ups. If it saves you time after league night, you can support it with a coffee on Ko-fi.</p>
         </div>
         <a class="btn kofi-btn" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">Support on Ko-fi</a>
       </aside>
@@ -111,12 +111,16 @@
           <p class="eyebrow" id="wsEyebrow">Scorecard</p>
           <div class="title-row">
             <h2 id="wsTitle">Untitled match</h2>
-            <button class="edit-btn" id="editDetailsBtn" type="button" data-action="toggleDetails" aria-expanded="false" aria-controls="detailsCard" title="Edit match details" aria-label="Edit match details">
+            <button class="edit-btn" id="editDetailsBtn" type="button" data-action="toggleDetails" aria-expanded="false" aria-controls="detailsCard" title="Edit match details">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+              <span class="edit-label">Edit details</span>
             </button>
           </div>
         </div>
-        <button class="live-pill" id="sharePill" data-action="gotoShare" hidden><i></i><span>Public link live</span></button>
+        <div class="ws-head-actions">
+          <button class="live-pill" id="sharePill" data-action="gotoShare" hidden><i></i><span>Public link live</span></button>
+          <button class="btn btn-small btn-ghost new-card-btn" type="button" data-action="newCard" title="Go back to the upload screen. This scorecard stays in History."><span aria-hidden="true">＋</span> New scorecard</button>
+        </div>
       </div>
 
       <nav class="stepper" aria-label="Progress">
@@ -165,16 +169,16 @@
                   </select>
                 </label>
                 <label class="f f-span3"><span>Title</span><input data-bind="title" /></label>
-                <label class="f"><span>Competition</span><input data-bind="competition" /></label>
-                <label class="f"><span>Date</span><input data-bind="date" /></label>
-                <label class="f"><span>Venue</span><input data-bind="venue" /></label>
-                <label class="f"><span>Format</span>
+                <label class="f f-wide"><span>Competition</span><input data-bind="competition" /></label>
+                <label class="f f-wide"><span>Venue</span><input data-bind="venue" /></label>
+                <label class="f f-half"><span>Format</span>
                   <select data-bind="format">
                     <option value="team">Team match</option><option value="singles">Singles</option>
                     <option value="doubles">Doubles</option><option value="unknown">Other</option>
                   </select>
                 </label>
-                <label class="f" id="fPointsTo" hidden><span>Games to</span>
+                <label class="f f-half"><span>Date</span><input data-bind="date" /></label>
+                <label class="f f-half" id="fPointsTo" hidden><span>Games to</span>
                   <select data-bind="points_to">
                     <option value="0">Not sure</option><option value="11">11 points</option>
                     <option value="15">15 points</option><option value="21">21 points</option>
@@ -188,13 +192,17 @@
                 <input class="num" data-bind="away_score" inputmode="numeric" aria-label="Away score" />
                 <input class="team right" data-bind="away_team" placeholder="Away team" aria-label="Away team" />
               </div>
+              <div class="details-foot">
+                <button class="btn btn-small" type="button" data-action="toggleDetails">Done</button>
+              </div>
             </div>
 
             <div class="card">
-              <div class="card-head">
+              <div class="card-head matches-head">
                 <h3>Matches</h3>
                 <div class="row-gap">
-                  <button class="btn btn-small btn-ghost" data-action="recalc" title="Recompute winners and the overall score from the scores entered">Recalculate totals</button>
+                  <button class="btn btn-small btn-ghost details-toggle" id="detailsToggle" type="button" data-action="toggleDetails" aria-expanded="false" aria-controls="detailsCard"><span class="dt-label">Match details</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button class="btn btn-small btn-ghost" data-action="recalc" title="Recompute winners and the overall score from the scores entered">Recalculate<span class="rc-more"> totals</span></button>
                   <button class="btn btn-small btn-ghost" data-action="addMatch">+ Match</button>
                 </div>
               </div>
@@ -203,7 +211,8 @@
             </div>
             <div class="step-actions">
               <span class="muted" id="checkHint">Scores look right?</span>
-              <button class="btn" data-step="choose">Looks right · Continue <span aria-hidden="true">→</span></button>
+              <button class="btn btn-ghost cancel-btn" type="button" data-action="cancelCard">Cancel</button>
+              <button class="btn" data-step="choose"><span class="lr">Looks right · </span>Continue <span aria-hidden="true">→</span></button>
             </div>
           </div>
 
@@ -351,9 +360,9 @@
     <!-- ======== HOW TO USE ======== -->
     <section id="viewHelp" class="view guide" hidden>
       <div class="guide-hero">
-        <p class="eyebrow">How to use RallySheet</p>
+        <p class="eyebrow">How to use SnapScoreCard</p>
         <h2>From a paper scorecard to a shared result in a couple of minutes</h2>
-        <p class="lede">RallySheet reads photos of table tennis, padel and pickleball scorecards, lets you check every score, then gives you a clean document, an image for social media and a link you can send to anyone.</p>
+        <p class="lede">SnapScoreCard reads photos of table tennis, padel and pickleball scorecards, lets you check every score, then gives you a clean document, an image for social media and a link you can send to anyone.</p>
       </div>
 
       <nav class="guide-toc" aria-label="On this page">
@@ -387,7 +396,7 @@
           <span class="g-num">2</span>
           <div>
             <h3>Pick the sport, or let it be detected</h3>
-            <p>The small pills at the top of the upload card choose the sport. Leave it on <b>Auto-detect</b> and RallySheet works it out from headings, logos, league names and the shape of the scores.</p>
+            <p>The small pills at the top of the upload card choose the sport. Leave it on <b>Auto-detect</b> and SnapScoreCard works it out from headings, logos, league names and the shape of the scores.</p>
             <div class="g-pills">
               <span class="sp-chip small"><span data-icon="auto"></span>Auto-detect</span>
               <span class="sp-chip small"><span data-icon="table_tennis"></span>Table tennis</span>
@@ -402,7 +411,7 @@
           <span class="g-num">3</span>
           <div>
             <h3>Review and fix the scores</h3>
-            <p>After reading, you land on step 1, <b>Check scores</b>: the photo beside everything that was read. Players and every game or set are editable straight away. The title, sport, competition, date, venue, format, team names and overall score sit behind the <b>✎</b> button next to the title. When it all matches the sheet, press <b>Looks right · Continue</b>.</p>
+            <p>After reading, you land on step 1, <b>Check scores</b>: the photo beside everything that was read. Players and every game or set are editable straight away. The title, sport, competition, date, venue, format, team names and overall score open with <b>Edit details</b> next to the title, or <b>Match details</b> above the matches table. When it all matches the sheet, press <b>Looks right · Continue</b>.</p>
             <ul class="g-tips">
               <li><b>Double-check these</b> (under the photo) lists values that were hard to read and scores that break the sport's rules.</li>
               <li>Scores that can't be right, like 11-10 in table tennis or 7-3 in padel, get a <b>red outline</b>. Hover over one to see why.</li>
@@ -461,19 +470,19 @@
           <span class="g-num">+</span>
           <div>
             <h3>Do more than one thing</h3>
-            <p>After you finish one aim, a <b>Done. What next?</b> row offers the others, so you can post the image, send a link and download a PDF from the same scorecard. The step bar at the top always takes you back to <b>Check scores</b> or <b>Choose</b>, and <b>Upload another</b> starts a new card.</p>
+            <p>After you finish one aim, a <b>Done. What next?</b> row offers the others, so you can post the image, send a link and download a PDF from the same scorecard. The step bar at the top always takes you back to <b>Check scores</b> or <b>Choose</b>, and <b>Upload another</b> (or <b>＋ New scorecard</b> at the top) starts a new card. <b>Cancel</b> on the Check step takes you back to the upload screen and offers to discard a card you've just read.</p>
           </div>
         </section>
 
         <section class="card" id="g-sports">
-          <h3>Scoring rules RallySheet checks</h3>
+          <h3>Scoring rules SnapScoreCard checks</h3>
           <div class="table-wrap">
             <table class="guide-table">
               <thead><tr><th>Sport</th><th>Scored in</th><th>Valid examples</th><th>Flagged</th></tr></thead>
               <tbody>
-                <tr><td><span data-icon="table_tennis"></span>Table tennis</td><td>Games to 11, win by 2</td><td>11-9, 12-10</td><td>11-10, 9-7</td></tr>
-                <tr><td><span data-icon="padel"></span>Padel</td><td>Sets of games; 7-6 with tiebreak; 10-point match tiebreak</td><td>6-4, 7-5, 7-6(5), 10-8</td><td>6-5, 7-3</td></tr>
-                <tr><td><span data-icon="pickleball"></span>Pickleball</td><td>Games to 11, 15 or 21, win by 2</td><td>11-9, 13-11, 15-12</td><td>11-10</td></tr>
+                <tr><td data-label="Sport"><span data-icon="table_tennis"></span>Table tennis</td><td data-label="Scored in">Games to 11, win by 2</td><td data-label="Valid examples"><span class="nw">11-9</span>, <span class="nw">12-10</span></td><td data-label="Flagged"><span class="nw">11-10</span>, <span class="nw">9-7</span></td></tr>
+                <tr><td data-label="Sport"><span data-icon="padel"></span>Padel</td><td data-label="Scored in">Sets of games; <span class="nw">7-6</span> with tiebreak; <span class="nw">10-point</span> match tiebreak</td><td data-label="Valid examples"><span class="nw">6-4</span>, <span class="nw">7-5</span>, <span class="nw">7-6(5)</span>, <span class="nw">10-8</span></td><td data-label="Flagged"><span class="nw">6-5</span>, <span class="nw">7-3</span></td></tr>
+                <tr><td data-label="Sport"><span data-icon="pickleball"></span>Pickleball</td><td data-label="Scored in">Games to 11, 15 or 21, win by 2</td><td data-label="Valid examples"><span class="nw">11-9</span>, <span class="nw">13-11</span>, <span class="nw">15-12</span></td><td data-label="Flagged"><span class="nw">11-10</span></td></tr>
               </tbody>
             </table>
           </div>
@@ -482,18 +491,18 @@
         <section class="card" id="g-faq">
           <h3>Questions</h3>
           <details><summary>Where are my scorecards stored?</summary><p>In this browser on this device (History). They aren't uploaded anywhere unless you create a public link. Clearing your browser data, or <b>Clear all</b> in History, removes them.</p></details>
-          <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by RallySheet. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
+          <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by SnapScoreCard. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
           <details><summary>It misread some numbers. What should I do?</summary><p>Correct them on the <b>Check scores</b> step, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
           <details><summary>Can I use it for other sports?</summary><p>Table tennis, padel and pickleball for now. Cards from other sports are rejected with a message rather than guessed.</p></details>
-          <details><summary>Light or dark?</summary><p>RallySheet follows your device's setting. The button at the right of the top bar switches between system, light and dark.</p></details>
+          <details><summary>Light or dark?</summary><p>SnapScoreCard follows your device's setting. The button at the right of the top bar switches between system, light and dark.</p></details>
         </section>
 
 
         <aside class="card kofi-card" aria-labelledby="kofiTitle2">
           <span class="kofi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 3.5c-.6.8-.6 1.6 0 2.4M11.5 3.5c-.6.8-.6 1.6 0 2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           <div class="kofi-text">
-            <h3 id="kofiTitle2">Enjoying RallySheet?</h3>
-            <p>It's free, with no ads or sign-ups. If it saves you time after league night, you can support <b>@kipergil</b>, who builds it, with a coffee.</p>
+            <h3 id="kofiTitle2">Enjoying SnapScoreCard?</h3>
+            <p>It's free, with no ads or sign-ups. If it saves you time after league night, you can support it with a coffee on Ko-fi.</p>
           </div>
           <a class="btn kofi-btn" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">Support on Ko-fi</a>
         </aside>
@@ -505,8 +514,8 @@
   <footer class="site-footer">
     <div class="sf-inner">
       <div class="sf-brand">
-        <span>Rally<b>Sheet</b></span>
-        <span class="muted">Scorecards for table tennis, padel &amp; pickleball. Made by <a class="link" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">@kipergil</a>.</span>
+        <span>SnapScore<b>Card</b></span>
+        <span class="muted">Scorecards for table tennis, padel &amp; pickleball.</span>
       </div>
       <nav class="sf-links" aria-label="Footer">
         <button class="link" type="button" data-action="help">How to use</button>
@@ -517,6 +526,15 @@
     </div>
   </footer>
 
+  <dialog id="leaveDialog" class="confirm-dialog" aria-labelledby="leaveTitle">
+    <h3 id="leaveTitle">Discard this scorecard?</h3>
+    <p class="muted">You haven't posted, shared or downloaded it yet. Discarding deletes it from this device. Keep it to find it later in History.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-small btn-ghost" type="button" data-leave="stay">Keep editing</button>
+      <button class="btn btn-small btn-ghost" type="button" data-leave="keep">Keep in History</button>
+      <button class="btn btn-small btn-danger" type="button" data-leave="discard">Discard</button>
+    </div>
+  </dialog>
   <dialog id="zoomDialog"><img id="zoomImg" alt="Scorecard full size" /><form method="dialog"><button class="btn btn-small">Close</button></form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

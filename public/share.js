@@ -54,11 +54,32 @@ async function draw() {
   $("#dlImgSize").textContent = dims[social.size];
 }
 
+// JPEG at high quality: ~5-8x smaller than PNG and visually the same (Instagram re-encodes to JPEG anyway).
 function imageBlob() {
-  return new Promise((resolve) => $("#socialCanvas").toBlob(resolve, "image/png"));
+  return new Promise((resolve) => $("#socialCanvas").toBlob(resolve, "image/jpeg", 0.92));
 }
 
+// Results / Game scores tabs on the match table.
+function selectTab(name, focus = false) {
+  $$(".share-tab").forEach((t) => {
+    const on = t.dataset.tab === name;
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    if (on && focus) t.focus();
+  });
+  const r = $("#panelResults"), sc = $("#panelScores");
+  if (r && sc) { r.hidden = name !== "results"; sc.hidden = name !== "scores"; }
+}
+document.querySelector(".share-tabs")?.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const cur = $(".share-tab.active")?.dataset.tab;
+  selectTab(cur === "results" ? "scores" : "results", true);
+});
+
 document.addEventListener("click", async (e) => {
+  const tab = e.target.closest(".share-tab");
+  if (tab) return selectTab(tab.dataset.tab);
   const seg = e.target.closest(".seg-btn");
   if (seg) {
     social.size = seg.dataset.size;
@@ -77,15 +98,14 @@ document.addEventListener("click", async (e) => {
   const action = e.target.closest("[data-action]")?.dataset.action;
   if (action === "downloadImage") {
     await draw();
-    $("#socialCanvas").toBlob((blob) => {
-      if (blob) download(blob, `${slug(share.data)}-${social.size}.png`);
-      else toast("Couldn't create the image", true);
-    }, "image/png");
+    const blob = await imageBlob();
+    if (blob) download(blob, `${slug(share.data)}-${social.size}.jpg`);
+    else toast("Couldn't create the image", true);
   } else if (action === "shareImage") {
     await draw();
     const blob = await imageBlob();
     if (!blob) return toast("Couldn't create the image", true);
-    const file = new File([blob], `${slug(share.data)}.png`, { type: "image/png" });
+    const file = new File([blob], `${slug(share.data)}.jpg`, { type: "image/jpeg" });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file], title: displayTitle(share.data) }); } catch { /* cancelled */ }
     } else {

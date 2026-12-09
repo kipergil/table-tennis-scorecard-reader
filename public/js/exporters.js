@@ -162,7 +162,7 @@ export async function toPdf(d, photoDataUrl) {
   }
   doc.setFontSize(8);
   doc.setTextColor(150, 150, 150);
-  doc.text("Generated with RallySheet", M, doc.internal.pageSize.getHeight() - 24);
+  doc.text("Generated with SnapScoreCard", M, doc.internal.pageSize.getHeight() - 24);
 
   if (photoDataUrl) {
     const img = await loadImage(photoDataUrl);

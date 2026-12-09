@@ -1,6 +1,6 @@
-# RallySheet: table tennis, padel and pickleball scorecard reader
+# SnapScoreCard: table tennis, padel and pickleball scorecard reader
 
-Upload a photo of a **table tennis, padel or pickleball** scorecard. RallySheet works out the sport, reads the card with Claude's vision model and gives you:
+Upload a photo of a **table tennis, padel or pickleball** scorecard. SnapScoreCard works out the sport, reads the card with Claude's vision model and gives you:
 
 1. **A digital copy** you can check and edit, then export as **PDF, Word (.doc), CSV, plain text, Markdown or JSON**.
 2. **A result image ready for social media** (Instagram post 4:5, square 1:1 or story 9:16, all 1080px wide). You can change the headline, message, hashtags and theme, and choose whether to show the photo.
@@ -56,7 +56,7 @@ When an aim's main action succeeds, a **"✓ Done. What next?"** row offers the 
 ## Navigation and support
 
 - Below 720px the top-bar links fold into a menu button (☰) that opens a full-width dropdown. It closes on a choice, a tap outside or Escape. The theme button stays visible beside it.
-- A footer on every page (app, public share pages, 404) credits **@kipergil** and links to Ko-fi. A "Enjoying RallySheet?" support card sits at the bottom of the upload page and the guide. All links go to https://ko-fi.com/kipergil.
+- A footer on every page (app, public share pages, 404) links to Ko-fi (no name shown). A "Enjoying SnapScoreCard?" support card sits at the bottom of the upload page and the guide. All links go to https://ko-fi.com/kipergil.
 
 ## Light and dark theme
 
@@ -79,7 +79,7 @@ The page is rendered on the server with Open Graph tags, so WhatsApp, iMessage, 
 - **Owner-only edits.** Creating a link returns a secret token. It is kept in the browser's IndexedDB, and the server stores only its SHA-256 hash. The token is needed to **update** the link after edits (the button changes to "Update link" when you've made changes) or to **stop sharing**, which deletes everything stored for that link.
 - **Storage.** The local server saves shares to `./data/shares` (change with `SHARE_DIR`). On Vercel, create a Blob store (Storage → Blob) and connect it to the project, which sets `BLOB_READ_WRITE_TOKEN`. Without it, sharing returns a clear "not set up" error.
 - **Limits.** Server-side checks cap image and data size, only JPEG images are accepted, and all text is escaped on the share page. A simple per-IP rate limit applies (20 links and 30 extractions per hour). On serverless hosts it is counted per instance, so it only slows abuse down rather than stopping it.
-- Set `PUBLIC_URL` (for example `https://rallysheet.example.com`) if links should use a fixed domain instead of the request's host.
+- Set `PUBLIC_URL` (for example `https://scores.example.com`) if links should use a fixed domain instead of the request's host.
 
 ## How it works
 
@@ -92,7 +92,7 @@ pick / drop / paste / camera
   ◀───────────── structured scorecard JSON ───────────
 editable review table (+ "double-check" flags)
   → exports (jsPDF, CSV, .doc, .md, .txt, .json)
-  → <canvas> social card → PNG download / Web Share
+  → <canvas> social card → JPEG download (quality 0.92) / Web Share
 history in IndexedDB (photo + data + social settings + share token)
   → "Share link"  ──POST/PUT/DELETE /api/share──▶  lib/shares.js → lib/storage.js
                                                   (filesystem or Vercel Blob)
@@ -139,7 +139,7 @@ These are the decisions behind the build, with suggestions for what to do next.
 2. **Let people review before exporting.** Handwritten scores are hard to read: a 6 can look like a 0, and a 1 like a 7. So the app always shows an editable table first, flags uncertain cells, and has **Recalculate totals** to rebuild games won, winners and the overall score from the points.
 3. **Downscale in the browser.** Phone photos are 4–12 MB. Resizing to 2000px JPEG before upload makes requests faster and cheaper, and the result is still easy for the model to read.
 4. **Draw the social image on a canvas, not with a screenshot library.** Drawing directly gives pixel-exact 1080×1350 output, real fonts and no CORS problems. The layout fits itself to the content: up to about 10 rubbers for team matches, or game-by-game chips for a single match. With **Show game-by-game scores** ticked, team cards become a scoreboard grid: each row has the players, the match result and aligned G1…G5 (or S1…S3) columns, with games won by the match winner bright and the others dimmed.
-5. **Use the Web Share API on mobile.** On iOS and Android, "Share…" passes the PNG straight to the Instagram app. On desktop it falls back to a download.
+5. **Use the Web Share API on mobile.** On iOS and Android, "Share…" passes the image straight to the Instagram app. On desktop it falls back to a download.
 6. **Store history on the device first.** IndexedDB gives the imgur-style gallery with no accounts and no storage costs.
 
 **Ideas for later:**

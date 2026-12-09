@@ -73,7 +73,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`RallySheet running at http://localhost:${PORT}`);
+  console.log(`SnapScoreCard running at http://localhost:${PORT}`);
   if (!process.env.ANTHROPIC_API_KEY) {
     console.log("Note: ANTHROPIC_API_KEY is not set; AI extraction will fail (the sample card still works).");
   }

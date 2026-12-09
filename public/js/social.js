@@ -79,6 +79,57 @@ function fitHeadline(ctx, text, maxW, maxLines, max, min) {
   return { size: min, lines: wrap(ctx, text, maxW, maxLines) };
 }
 
+// "Home vs Away" headline: each side on its own centred line with a small "vs" between.
+// Both names share one size (largest that fits on one line each); very long names wrap to 2 lines.
+function fitMatchup(ctx, home, away, maxW, max, min) {
+  for (let size = max; size >= min; size -= 4) {
+    ctx.font = font(800, size);
+    if (ctx.measureText(home).width <= maxW && ctx.measureText(away).width <= maxW) return { size, home: [home], away: [away] };
+  }
+  ctx.font = font(800, min);
+  return { size: min, home: balance2(ctx, home, maxW), away: balance2(ctx, away, maxW) };
+}
+
+// Split text into two lines of similar width (no lone last word); falls back to wrap().
+function balance2(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return [text];
+  const words = String(text).split(/\s+/).filter(Boolean);
+  let best = null;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(" "), b = words.slice(i).join(" ");
+    const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width;
+    if (wa <= maxW && wb <= maxW && (!best || Math.max(wa, wb) < best.w)) best = { w: Math.max(wa, wb), lines: [a, b] };
+  }
+  return best ? best.lines : wrap(ctx, text, maxW, 2);
+}
+
+// Eyebrow ("SPORT · COMPETITION · DATE · VENUE") that is never cut off.
+// 1 line at 26px if it fits, else shrink to 21px, else 2 lines (balanced, split between
+// "·" parts when possible) at 21px or 19px, else as many 18px lines as needed.
+function fitEyebrow(ctx, text, maxW) {
+  const set = (size) => { const spacing = size >= 24 ? 4 : size >= 21 ? 3 : 2; ctx.font = font(600, size); ctx.letterSpacing = `${spacing}px`; return spacing; };
+  for (let size = 26; size >= 21; size--) {
+    const spacing = set(size);
+    if (ctx.measureText(text).width <= maxW) return { size, spacing, lines: [text] };
+  }
+  for (const size of [21, 19]) {
+    const spacing = set(size);
+    const parts = text.split(" · ");
+    let best = null;
+    for (let i = 1; i < parts.length; i++) {
+      const lines = [parts.slice(0, i).join(" · ") + " ·", parts.slice(i).join(" · ")];
+      const w = Math.max(...lines.map((l) => ctx.measureText(l).width));
+      if (w <= maxW && (!best || w < best.w)) best = { w, lines };
+    }
+    if (best) return { size, spacing, lines: best.lines };
+    const two = balance2(ctx, text, maxW);
+    if (two.length === 2 && two.join(" ") === text) return { size, spacing, lines: two };
+  }
+  // Very long text: as many 18px lines as it needs (wrap() only shortens past 6 lines).
+  const spacing = set(18);
+  return { size: 18, spacing, lines: wrap(ctx, text, maxW, 6) };
+}
+
 // Doubles pairs ("A / B") get one partner per line so neither name is cut off.
 function sideLines(ctx, name, maxW) {
   const partners = String(name).split(/\s*\/\s*/).filter(Boolean);
@@ -326,45 +377,96 @@ export function renderSocial(canvas, data, opts) {
   const s = sides(data);
   let y = story ? 190 : 120;
 
-  // Photo: corner polaroid on post/square, larger centred one on stories.
+  // Photo: small corner polaroid on post/square, larger centred one on stories.
+  // The headline is centred on the card, so on post/square its width is kept
+  // symmetric to stay clear of the corner photo.
   const hasPhoto = showPhoto && photo;
   let headMaxW = W - P * 2;
+  let photoBottom = 0;
   if (hasPhoto && !story) {
-    const pw = square ? 230 : 270, ph = pw * 1.18;
-    drawPolaroid(ctx, photo, W - P - pw / 2 + 20, y + ph / 2 - 30, pw, ph, 0.07);
-    headMaxW = W - P * 2 - pw - 20;
+    const pw = square ? 150 : 176, ph = pw * 1.18;
+    const pcx = W - P - pw / 2 + 40, pcy = y + ph / 2 - 70;
+    drawPolaroid(ctx, photo, pcx, pcy, pw, ph, 0.08);
+    headMaxW = Math.round(2 * (pcx - pw / 2 - 26 - W / 2));
+    photoBottom = pcy + ph / 2;
   }
 
   // Eyebrow (competition · date).
   // Sport badge (icon in a circle) followed by "SPORT · COMPETITION · DATE".
   const badge = 58;
   const badgeTop = y - 40;
+  const meta = [sport.label, metaLine(data)].filter(Boolean).join(" · ").toUpperCase();
+  // Never crop the eyebrow: shrink it a little, then break it over 2 (or 3) lines,
+  // preferring breaks between the "·" parts. The block stays next to the badge.
+  const textW = headMaxW - badge - 18;
+  const eb = fitEyebrow(ctx, meta, textW);
+  ctx.font = font(600, eb.size);
+  ctx.letterSpacing = `${eb.spacing}px`;
+  const blockW = Math.max(...eb.lines.map((l) => ctx.measureText(l).width));
+  const lineH = Math.round(eb.size * 1.3);
+  const ebH = lineH * eb.lines.length;
+  const rowH = Math.max(badge, ebH);
+  const gx = Math.round(W / 2 - (badge + 18 + blockW) / 2);
+  const bcy = badgeTop + rowH / 2;
   ctx.fillStyle = t.panel;
   ctx.beginPath();
-  ctx.arc(P + badge / 2, badgeTop + badge / 2, badge / 2, 0, Math.PI * 2);
+  ctx.arc(gx + badge / 2, bcy, badge / 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = t.line;
   ctx.lineWidth = 2;
   ctx.stroke();
-  drawSportIcon(ctx, sport.id, P + badge * 0.19, badgeTop + badge * 0.19, badge * 0.62, t.text, t.accent);
-  const meta = [sport.label, metaLine(data)].filter(Boolean).join(" · ").toUpperCase();
-  ctx.font = font(600, 26);
+  drawSportIcon(ctx, sport.id, gx + badge * 0.19, bcy - badge / 2 + badge * 0.19, badge * 0.62, t.text, t.accent);
   ctx.fillStyle = t.accent;
-  ctx.letterSpacing = "4px";
-  ctx.fillText(fitText(ctx, meta, headMaxW - badge - 18), P + badge + 18, badgeTop + badge / 2 + 9);
+  ctx.textAlign = "left";
+  eb.lines.forEach((l, i) => ctx.fillText(l, gx + badge + 18, bcy - ebH / 2 + i * lineH + lineH / 2 + eb.size * 0.35));
   ctx.letterSpacing = "0px";
-  y = badgeTop + badge + 6;
+  y = badgeTop + rowH + 6;
 
-  // Headline.
-  const head = fitHeadline(ctx, title || displayTitle(data), headMaxW, 3, story ? 104 : square ? 76 : 88, 48);
-  ctx.font = font(800, head.size);
+  // Headline, centred. "Home vs Away" titles go line by line: home, a small "vs", away.
+  const headText = String(title || displayTitle(data)).trim();
+  const vs = headText.split(/\s+(?:vs\.?|v\.?)\s+/i);
+  // Square cards with many matches get a more compact headline so the table still fits.
+  const tight = square && !single && data.matches.length > 6;
+  const maxSize = story ? 104 : square ? (tight ? 58 : 76) : 88;
+  ctx.textAlign = "center";
   ctx.fillStyle = t.text;
-  for (const line of head.lines) {
-    y += head.size * 1.02;
-    ctx.fillText(line, P, y);
+  if (vs.length === 2 && vs[0] && vs[1]) {
+    const m = fitMatchup(ctx, vs[0], vs[1], headMaxW, maxSize, 44);
+    const lh = m.size * 1.04;
+    ctx.font = font(800, m.size);
+    for (const line of m.home) { y += lh; ctx.fillText(line, W / 2, y); }
+    // Small "vs" between two short accent rules.
+    const vsSize = Math.max(tight ? 22 : 26, Math.round(m.size * 0.36));
+    y += tight ? vsSize * 0.9 + m.size * 0.16 : vsSize + m.size * 0.28;
+    ctx.font = font(700, vsSize);
+    ctx.fillStyle = t.muted;
+    ctx.letterSpacing = "3px";
+    ctx.fillText("VS", W / 2 + 1.5, y);
+    ctx.letterSpacing = "0px";
+    ctx.strokeStyle = t.accent;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    const ry = y - vsSize * 0.36, gap = vsSize * 1.4, len = Math.min(70, m.size * 0.7);
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - gap - len, ry); ctx.lineTo(W / 2 - gap, ry);
+    ctx.moveTo(W / 2 + gap, ry); ctx.lineTo(W / 2 + gap + len, ry);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+    y += tight ? 0 : m.size * 0.12;
+    ctx.font = font(800, m.size);
+    ctx.fillStyle = t.text;
+    for (const line of m.away) { y += lh; ctx.fillText(line, W / 2, y); }
+  } else {
+    const head = fitHeadline(ctx, headText, headMaxW, 3, maxSize, 48);
+    ctx.font = font(800, head.size);
+    for (const line of head.lines) {
+      y += head.size * 1.02;
+      ctx.fillText(line, W / 2, y);
+    }
   }
-  y += square ? 36 : 54;
-  if (hasPhoto && !story) y = Math.max(y, square ? 370 : 440);
+  ctx.textAlign = "left";
+  y += tight ? 24 : square ? 34 : 50;
+  if (photoBottom) y = Math.max(y, photoBottom + 24);
 
   // Score block (shorter when there are many matches to list).
   const dense = !single && data.matches.length > 6;
@@ -554,7 +656,7 @@ export function renderSocial(canvas, data, opts) {
   ctx.textAlign = "right";
   ctx.font = font(800, 26);
   ctx.fillStyle = t.text;
-  const brand = "RallySheet";
+  const brand = "SnapScoreCard";
   ctx.fillText(brand, W - P, fy);
   ctx.fillStyle = t.accent;
   ctx.beginPath();

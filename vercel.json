@@ -12,7 +12,7 @@
           "value": "table-tennis-scorecard-reader-lyart.vercel.app"
         }
       ],
-      "destination": "https://table-tennis-scorecard-reader.vercel.app/",
+      "destination": "https://snapscorecard.vercel.app/",
       "permanent": true
     },
     {
@@ -23,7 +23,7 @@
           "value": "table-tennis-scorecard-reader-lyart.vercel.app"
         }
       ],
-      "destination": "https://table-tennis-scorecard-reader.vercel.app/:path+",
+      "destination": "https://snapscorecard.vercel.app/:path+",
       "permanent": true
     }
   ],
