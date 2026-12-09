@@ -81,6 +81,7 @@ async function route() {
   await flushSave();
   const hash = location.hash;
   const cardRoute = /^#\/card\/([^/]+)(?:\/([a-z]+))?$/.exec(hash);
+  if (!cardRoute || cardRoute[1] !== state.freshId) state.freshId = null; // left the just-read card
   if (cardRoute) {
     const [, id, step] = cardRoute;
     if (state.card?.id === id) {
@@ -193,6 +194,7 @@ async function createCard(image, data) {
   };
   await saveCard(card);
   updateHistoryCount();
+  state.freshId = card.id; // just read in this session: Cancel may offer to discard it
   await openCard(card, "check"); // a fresh read always starts by checking the scores
 }
 
@@ -695,10 +697,44 @@ async function renderHistory() {
   show("History");
 }
 
+/* ---------------- leave / discard a just-read card ---------------- */
+
+async function onLeaveChoice(choice) {
+  $("#leaveDialog").close();
+  if (choice === "stay") return;
+  const c = state.card;
+  if (choice === "discard" && c) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    await deleteCard(c.id);
+    state.card = null;
+    state.freshId = null;
+    updateHistoryCount();
+    location.hash = "";
+    show("Upload");
+    toast("Scorecard discarded");
+    return;
+  }
+  await actions.newCard();
+}
+
 /* ---------------- actions ---------------- */
 
 const actions = {
-  home: () => { location.hash = ""; show("Upload"); },
+  home: () => { state.freshId = null; location.hash = ""; show("Upload"); },
+  newCard: async () => {
+    state.freshId = null; // once you leave a card it's kept, so Cancel won't offer to discard it later
+    await flushSave();
+    location.hash = "";
+    show("Upload");
+    toast("Saved in History. Upload the next scorecard.");
+  },
+  cancelCard: () => {
+    const c = state.card;
+    const untouched = c && state.freshId === c.id && !c.share && !Object.keys(state.done || {}).length;
+    if (!untouched) return actions.newCard();
+    $("#leaveDialog").showModal();
+  },
   history: () => { location.hash = "#/history"; },
   links: () => { location.hash = "#/links"; },
   help: () => { location.hash = "#/help"; },
@@ -905,3 +941,9 @@ $(".guide-toc").addEventListener("click", (e) => {
 renderSportPicker();
 updateHistoryCount();
 route();
+
+$("#leaveDialog").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-leave]");
+  if (b) onLeaveChoice(b.dataset.leave);
+  else if (e.target === e.currentTarget) $("#leaveDialog").close(); // backdrop click = keep editing
+});

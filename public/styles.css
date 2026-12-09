@@ -837,3 +837,25 @@ a.btn { text-decoration: none; }
   .details-card .fields > label:first-child { order: -2; }
   .details-card #fPointsTo { order: -1; }
 }
+
+/* ---------- New scorecard / Cancel / discard dialog ---------- */
+.ws-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.new-card-btn span { font-size: 16px; line-height: 1; }
+.step-actions .cancel-btn { color: var(--muted); }
+.btn-danger { background: var(--danger-strong); color: #fff; }
+.confirm-dialog { width: min(440px, 92vw); padding: 22px 22px 18px; }
+.confirm-dialog h3 { font-size: 20px; margin: 0 0 8px; }
+.confirm-dialog p { margin: 0 0 18px; line-height: 1.55; }
+.confirm-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  /* Phones: New scorecard shares a row with Edit details */
+  .ws-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px; align-items: center; }
+  .ws-head > div:first-child, .ws-head .title-row { display: contents; }
+  .ws-head .eyebrow, .ws-head h2 { grid-column: 1 / -1; }
+  .ws-head .edit-btn { grid-column: 1; justify-self: start; }
+  .ws-head-actions { grid-column: 2; justify-content: flex-end; }
+  #stepCheck .step-actions .cancel-btn { flex: 0 0 auto; }
+  .confirm-actions { flex-direction: column-reverse; }
+  .confirm-actions .btn { width: 100%; justify-content: center; min-height: 44px; }
+}
+@media (max-width: 420px) { #stepCheck .step-actions .lr { display: none; } }

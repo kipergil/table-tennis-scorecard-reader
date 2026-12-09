@@ -117,7 +117,10 @@
             </button>
           </div>
         </div>
-        <button class="live-pill" id="sharePill" data-action="gotoShare" hidden><i></i><span>Public link live</span></button>
+        <div class="ws-head-actions">
+          <button class="live-pill" id="sharePill" data-action="gotoShare" hidden><i></i><span>Public link live</span></button>
+          <button class="btn btn-small btn-ghost new-card-btn" type="button" data-action="newCard" title="Go back to the upload screen. This scorecard stays in History."><span aria-hidden="true">＋</span> New scorecard</button>
+        </div>
       </div>
 
       <nav class="stepper" aria-label="Progress">
@@ -208,7 +211,8 @@
             </div>
             <div class="step-actions">
               <span class="muted" id="checkHint">Scores look right?</span>
-              <button class="btn" data-step="choose">Looks right · Continue <span aria-hidden="true">→</span></button>
+              <button class="btn btn-ghost cancel-btn" type="button" data-action="cancelCard">Cancel</button>
+              <button class="btn" data-step="choose"><span class="lr">Looks right · </span>Continue <span aria-hidden="true">→</span></button>
             </div>
           </div>
 
@@ -466,7 +470,7 @@
           <span class="g-num">+</span>
           <div>
             <h3>Do more than one thing</h3>
-            <p>After you finish one aim, a <b>Done. What next?</b> row offers the others, so you can post the image, send a link and download a PDF from the same scorecard. The step bar at the top always takes you back to <b>Check scores</b> or <b>Choose</b>, and <b>Upload another</b> starts a new card.</p>
+            <p>After you finish one aim, a <b>Done. What next?</b> row offers the others, so you can post the image, send a link and download a PDF from the same scorecard. The step bar at the top always takes you back to <b>Check scores</b> or <b>Choose</b>, and <b>Upload another</b> (or <b>＋ New scorecard</b> at the top) starts a new card. <b>Cancel</b> on the Check step takes you back to the upload screen and offers to discard a card you've just read.</p>
           </div>
         </section>
 
@@ -522,6 +526,15 @@
     </div>
   </footer>
 
+  <dialog id="leaveDialog" class="confirm-dialog" aria-labelledby="leaveTitle">
+    <h3 id="leaveTitle">Discard this scorecard?</h3>
+    <p class="muted">You haven't posted, shared or downloaded it yet. Discarding deletes it from this device. Keep it to find it later in History.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-small btn-ghost" type="button" data-leave="stay">Keep editing</button>
+      <button class="btn btn-small btn-ghost" type="button" data-leave="keep">Keep in History</button>
+      <button class="btn btn-small btn-danger" type="button" data-leave="discard">Discard</button>
+    </div>
+  </dialog>
   <dialog id="zoomDialog"><img id="zoomImg" alt="Scorecard full size" /><form method="dialog"><button class="btn btn-small">Close</button></form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
