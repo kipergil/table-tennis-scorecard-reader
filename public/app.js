@@ -277,7 +277,7 @@ async function shareRequest(method, path, body, token) {
   let out = {};
   try { out = await res.json(); } catch { /* non-JSON */ }
   if (!res.ok) {
-    const err = new Error(res.status === 404 && !out.error ? "Sharing needs the RallySheet server (npm start)." : out.error || `Request failed (${res.status}).`);
+    const err = new Error(res.status === 404 && !out.error ? "Sharing needs the SnapScoreCard server (npm start)." : out.error || `Request failed (${res.status}).`);
     err.status = res.status;
     throw err;
   }

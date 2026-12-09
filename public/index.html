@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RallySheet — Scorecard Reader</title>
+  <title>SnapScoreCard — AI scorecard reader</title>
   <meta name="description" content="Snap a table tennis, padel or pickleball scorecard. Get a clean digital copy and an Instagram-ready result card." />
   <meta name="theme-color" content="#0b1a2e" />
   <script>try{var t=localStorage.getItem("rallysheet.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -13,13 +13,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <!-- Umami: page views only. data-exclude-hash keeps #/card/<id> routes out of the recorded URL. -->
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="table-tennis-scorecard-reader.vercel.app" data-exclude-hash="true"></script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="snapscoresheet.vercel.app" data-exclude-hash="true"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" data-action="home" aria-label="RallySheet home">
+    <a class="brand" href="#" data-action="home" aria-label="SnapScoreCard home">
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="currentColor"/><rect x="19" y="20" width="4" height="10" rx="2" transform="rotate(-45 21 25)" fill="currentColor"/><circle cx="26" cy="7" r="3.2" fill="var(--ball)"/></svg>
-      <span>Rally<b>Sheet</b></span>
+      <span>SnapScore<b>Card</b></span>
     </a>
     <div class="top-actions">
       <nav id="mainNav" aria-label="Main">
@@ -85,7 +85,7 @@
       <aside class="card kofi-card" aria-labelledby="kofiTitle1">
         <span class="kofi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 3.5c-.6.8-.6 1.6 0 2.4M11.5 3.5c-.6.8-.6 1.6 0 2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
         <div class="kofi-text">
-          <h3 id="kofiTitle1">Enjoying RallySheet?</h3>
+          <h3 id="kofiTitle1">Enjoying SnapScoreCard?</h3>
           <p>It's free, with no ads or sign-ups. If it saves you time after league night, you can support <b>@kipergil</b>, who builds it, with a coffee.</p>
         </div>
         <a class="btn kofi-btn" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">Support on Ko-fi</a>
@@ -351,9 +351,9 @@
     <!-- ======== HOW TO USE ======== -->
     <section id="viewHelp" class="view guide" hidden>
       <div class="guide-hero">
-        <p class="eyebrow">How to use RallySheet</p>
+        <p class="eyebrow">How to use SnapScoreCard</p>
         <h2>From a paper scorecard to a shared result in a couple of minutes</h2>
-        <p class="lede">RallySheet reads photos of table tennis, padel and pickleball scorecards, lets you check every score, then gives you a clean document, an image for social media and a link you can send to anyone.</p>
+        <p class="lede">SnapScoreCard reads photos of table tennis, padel and pickleball scorecards, lets you check every score, then gives you a clean document, an image for social media and a link you can send to anyone.</p>
       </div>
 
       <nav class="guide-toc" aria-label="On this page">
@@ -387,7 +387,7 @@
           <span class="g-num">2</span>
           <div>
             <h3>Pick the sport, or let it be detected</h3>
-            <p>The small pills at the top of the upload card choose the sport. Leave it on <b>Auto-detect</b> and RallySheet works it out from headings, logos, league names and the shape of the scores.</p>
+            <p>The small pills at the top of the upload card choose the sport. Leave it on <b>Auto-detect</b> and SnapScoreCard works it out from headings, logos, league names and the shape of the scores.</p>
             <div class="g-pills">
               <span class="sp-chip small"><span data-icon="auto"></span>Auto-detect</span>
               <span class="sp-chip small"><span data-icon="table_tennis"></span>Table tennis</span>
@@ -466,7 +466,7 @@
         </section>
 
         <section class="card" id="g-sports">
-          <h3>Scoring rules RallySheet checks</h3>
+          <h3>Scoring rules SnapScoreCard checks</h3>
           <div class="table-wrap">
             <table class="guide-table">
               <thead><tr><th>Sport</th><th>Scored in</th><th>Valid examples</th><th>Flagged</th></tr></thead>
@@ -482,17 +482,17 @@
         <section class="card" id="g-faq">
           <h3>Questions</h3>
           <details><summary>Where are my scorecards stored?</summary><p>In this browser on this device (History). They aren't uploaded anywhere unless you create a public link. Clearing your browser data, or <b>Clear all</b> in History, removes them.</p></details>
-          <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by RallySheet. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
+          <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by SnapScoreCard. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
           <details><summary>It misread some numbers. What should I do?</summary><p>Correct them on the <b>Check scores</b> step, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
           <details><summary>Can I use it for other sports?</summary><p>Table tennis, padel and pickleball for now. Cards from other sports are rejected with a message rather than guessed.</p></details>
-          <details><summary>Light or dark?</summary><p>RallySheet follows your device's setting. The button at the right of the top bar switches between system, light and dark.</p></details>
+          <details><summary>Light or dark?</summary><p>SnapScoreCard follows your device's setting. The button at the right of the top bar switches between system, light and dark.</p></details>
         </section>
 
 
         <aside class="card kofi-card" aria-labelledby="kofiTitle2">
           <span class="kofi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 3.5c-.6.8-.6 1.6 0 2.4M11.5 3.5c-.6.8-.6 1.6 0 2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           <div class="kofi-text">
-            <h3 id="kofiTitle2">Enjoying RallySheet?</h3>
+            <h3 id="kofiTitle2">Enjoying SnapScoreCard?</h3>
             <p>It's free, with no ads or sign-ups. If it saves you time after league night, you can support <b>@kipergil</b>, who builds it, with a coffee.</p>
           </div>
           <a class="btn kofi-btn" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">Support on Ko-fi</a>
@@ -505,7 +505,7 @@
   <footer class="site-footer">
     <div class="sf-inner">
       <div class="sf-brand">
-        <span>Rally<b>Sheet</b></span>
+        <span>SnapScore<b>Card</b></span>
         <span class="muted">Scorecards for table tennis, padel &amp; pickleball. Made by <a class="link" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">@kipergil</a>.</span>
       </div>
       <nav class="sf-links" aria-label="Footer">

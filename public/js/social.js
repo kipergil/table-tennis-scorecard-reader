@@ -554,7 +554,7 @@ export function renderSocial(canvas, data, opts) {
   ctx.textAlign = "right";
   ctx.font = font(800, 26);
   ctx.fillStyle = t.text;
-  const brand = "RallySheet";
+  const brand = "SnapScoreCard";
   ctx.fillText(brand, W - P, fy);
   ctx.fillStyle = t.accent;
   ctx.beginPath();
