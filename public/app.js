@@ -628,8 +628,12 @@ function setDetails(open) {
   const btn = $("#editDetailsBtn");
   btn.setAttribute("aria-expanded", String(open));
   btn.classList.toggle("active", open);
-  btn.setAttribute("aria-label", open ? "Hide match details" : "Edit match details");
   btn.title = open ? "Hide match details" : "Edit match details";
+  btn.querySelector(".edit-label").textContent = open ? "Hide details" : "Edit details";
+  const tg = $("#detailsToggle");
+  tg.setAttribute("aria-expanded", String(open));
+  tg.classList.toggle("open", open);
+  tg.querySelector(".dt-label").textContent = open ? "Hide match details" : "Match details";
 }
 
 function toggleDetails() {

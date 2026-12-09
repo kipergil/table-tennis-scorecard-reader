@@ -111,8 +111,9 @@
           <p class="eyebrow" id="wsEyebrow">Scorecard</p>
           <div class="title-row">
             <h2 id="wsTitle">Untitled match</h2>
-            <button class="edit-btn" id="editDetailsBtn" type="button" data-action="toggleDetails" aria-expanded="false" aria-controls="detailsCard" title="Edit match details" aria-label="Edit match details">
+            <button class="edit-btn" id="editDetailsBtn" type="button" data-action="toggleDetails" aria-expanded="false" aria-controls="detailsCard" title="Edit match details">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+              <span class="edit-label">Edit details</span>
             </button>
           </div>
         </div>
@@ -191,10 +192,11 @@
             </div>
 
             <div class="card">
-              <div class="card-head">
+              <div class="card-head matches-head">
                 <h3>Matches</h3>
                 <div class="row-gap">
-                  <button class="btn btn-small btn-ghost" data-action="recalc" title="Recompute winners and the overall score from the scores entered">Recalculate totals</button>
+                  <button class="link details-toggle" id="detailsToggle" type="button" data-action="toggleDetails" aria-expanded="false" aria-controls="detailsCard"><span class="dt-label">Match details</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button class="btn btn-small btn-ghost" data-action="recalc" title="Recompute winners and the overall score from the scores entered">Recalculate<span class="rc-more"> totals</span></button>
                   <button class="btn btn-small btn-ghost" data-action="addMatch">+ Match</button>
                 </div>
               </div>
@@ -402,7 +404,7 @@
           <span class="g-num">3</span>
           <div>
             <h3>Review and fix the scores</h3>
-            <p>After reading, you land on step 1, <b>Check scores</b>: the photo beside everything that was read. Players and every game or set are editable straight away. The title, sport, competition, date, venue, format, team names and overall score sit behind the <b>✎</b> button next to the title. When it all matches the sheet, press <b>Looks right · Continue</b>.</p>
+            <p>After reading, you land on step 1, <b>Check scores</b>: the photo beside everything that was read. Players and every game or set are editable straight away. The title, sport, competition, date, venue, format, team names and overall score open with <b>Edit details</b> next to the title, or <b>Match details</b> above the matches table. When it all matches the sheet, press <b>Looks right · Continue</b>.</p>
             <ul class="g-tips">
               <li><b>Double-check these</b> (under the photo) lists values that were hard to read and scores that break the sport's rules.</li>
               <li>Scores that can't be right, like 11-10 in table tennis or 7-3 in padel, get a <b>red outline</b>. Hover over one to see why.</li>

@@ -794,3 +794,21 @@ a.btn { text-decoration: none; }
 }
 
 .guide-table .nw { white-space: nowrap; }
+
+/* ---------- clearer "Edit details" button by the title, and a details toggle on the Matches card ---------- */
+.edit-btn { width: auto; height: 36px; padding: 0 14px 0 11px; gap: 7px; display: inline-flex; align-items: center; border-radius: 999px; border-color: var(--ball); color: var(--accent-text); background: var(--ball-soft); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.edit-btn svg { width: 16px; height: 16px; }
+.edit-btn:hover { background: var(--ball); color: var(--on-ball, #fff); border-color: var(--ball); }
+.edit-btn.active { background: var(--surface); color: var(--muted); border-color: var(--line-strong); }
+.title-row { flex-wrap: wrap; row-gap: 8px; }
+.details-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.details-toggle svg { width: 16px; height: 16px; transition: transform .2s; }
+.details-toggle.open svg { transform: rotate(180deg); }
+.card-head .row-gap { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 560px) {
+  .matches-head { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+  .matches-head .row-gap { display: contents; }
+  .matches-head .details-toggle { grid-column: 2; grid-row: 1; justify-self: end; }
+  .matches-head .btn { width: 100%; justify-content: center; }
+}
+@media (max-width: 400px) { .matches-head .rc-more { display: none; } }
