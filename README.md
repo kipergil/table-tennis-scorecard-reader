@@ -56,7 +56,7 @@ When an aim's main action succeeds, a **"✓ Done. What next?"** row offers the 
 ## Navigation and support
 
 - Below 720px the top-bar links fold into a menu button (☰) that opens a full-width dropdown. It closes on a choice, a tap outside or Escape. The theme button stays visible beside it.
-- A footer on every page (app, public share pages, 404) credits **@kipergil** and links to Ko-fi. A "Enjoying SnapScoreCard?" support card sits at the bottom of the upload page and the guide. All links go to https://ko-fi.com/kipergil.
+- A footer on every page (app, public share pages, 404) links to Ko-fi (no name shown). A "Enjoying SnapScoreCard?" support card sits at the bottom of the upload page and the guide. All links go to https://ko-fi.com/kipergil.
 
 ## Light and dark theme
 
