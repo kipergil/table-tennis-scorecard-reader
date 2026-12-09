@@ -833,9 +833,13 @@ a.btn { text-decoration: none; }
   /* Phones: New scorecard shares a row with Edit details */
   .ws-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px; align-items: center; }
   .ws-head > div:first-child, .ws-head .title-row { display: contents; }
-  .ws-head .eyebrow, .ws-head h2 { grid-column: 1 / -1; }
-  .ws-head .edit-btn { grid-column: 1; justify-self: start; }
-  .ws-head-actions { grid-column: 2; justify-content: flex-end; }
+  .ws-head .eyebrow { grid-column: 1 / -1; grid-row: 1; }
+  .ws-head h2 { grid-column: 1 / -1; grid-row: 2; }
+  .ws-head .edit-btn { grid-column: 1; grid-row: 3; justify-self: start; }
+  .ws-head-actions { display: contents; }
+  .ws-head .new-card-btn { grid-column: 2; grid-row: 3; justify-self: end; }
+  /* the public-link pill gets a row of its own so it never covers Edit details */
+  .ws-head #sharePill { grid-column: 1 / -1; grid-row: 4; justify-self: start; }
   #stepCheck .step-actions .cancel-btn { flex: 0 0 auto; }
   .confirm-actions { flex-direction: column-reverse; }
   .confirm-actions .btn { width: 100%; justify-content: center; min-height: 44px; }
@@ -1002,3 +1006,6 @@ a.btn { text-decoration: none; }
 :root[data-theme="dark"] .g-shot .t-light { display: none; }
 :root[data-theme="dark"] .g-shot .t-dark { display: block; }
 @media (max-width: 640px) { .g-shots { grid-auto-columns: 62%; } .g-shots.single { grid-auto-columns: 62%; } }
+
+/* scorecard header: Edit details, the public-link pill and New scorecard share one height */
+.ws-head .edit-btn, .ws-head #sharePill, .ws-head .new-card-btn { height: 38px; padding-top: 0; padding-bottom: 0; box-sizing: border-box; display: inline-flex; align-items: center; }
