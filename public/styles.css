@@ -531,7 +531,10 @@ a.btn { text-decoration: none; }
 .guide-body details:first-of-type { margin-top: 8px; }
 .guide-body summary { cursor: pointer; font-weight: 700; }
 .guide-body details p { margin: 8px 0 0; color: var(--muted); }
-.guide-cta { margin: 24px 0 0; }
+.guide-body .guide-cta { margin: 28px 0 6px; text-align: center; }
+.guide-body .guide-cta p { margin: 0 0 12px; color: var(--muted); }
+.guide-body .guide-cta .btn { min-width: 240px; justify-content: center; }
+@media (max-width: 640px) { .guide-body .guide-cta .btn { width: 100%; min-width: 0; } }
 
 /* Download grids now hold fewer formats. */
 .ws-actions .export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
