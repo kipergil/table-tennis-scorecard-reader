@@ -463,7 +463,8 @@ function drawSocial() {
 }
 
 function canvasBlob() {
-  return new Promise((resolve) => $("#socialCanvas").toBlob(resolve, "image/png"));
+  // JPEG at high quality: ~5-8x smaller than PNG and visually the same (Instagram re-encodes to JPEG anyway).
+  return new Promise((resolve) => $("#socialCanvas").toBlob(resolve, "image/jpeg", 0.92));
 }
 
 async function freshCanvasBlob() {
@@ -806,12 +807,12 @@ const actions = {
   },
   downloadImage: async () => {
     const blob = await freshCanvasBlob();
-    download(blob, `${slug(state.card.data)}-${state.card.social.size}.png`);
+    download(blob, `${slug(state.card.data)}-${state.card.social.size}.jpg`);
     markDone("social", "Image saved");
   },
   shareImage: async () => {
     const blob = await freshCanvasBlob();
-    const file = new File([blob], `${slug(state.card.data)}.png`, { type: "image/png" });
+    const file = new File([blob], `${slug(state.card.data)}.jpg`, { type: "image/jpeg" });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: displayTitle(state.card.data), text: state.card.social.message || undefined });
