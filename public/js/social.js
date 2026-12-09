@@ -103,6 +103,33 @@ function balance2(ctx, text, maxW) {
   return best ? best.lines : wrap(ctx, text, maxW, 2);
 }
 
+// Eyebrow ("SPORT · COMPETITION · DATE · VENUE") that is never cut off.
+// 1 line at 26px if it fits, else shrink to 21px, else 2 lines (balanced, split between
+// "·" parts when possible) at 21px or 19px, else as many 18px lines as needed.
+function fitEyebrow(ctx, text, maxW) {
+  const set = (size) => { const spacing = size >= 24 ? 4 : size >= 21 ? 3 : 2; ctx.font = font(600, size); ctx.letterSpacing = `${spacing}px`; return spacing; };
+  for (let size = 26; size >= 21; size--) {
+    const spacing = set(size);
+    if (ctx.measureText(text).width <= maxW) return { size, spacing, lines: [text] };
+  }
+  for (const size of [21, 19]) {
+    const spacing = set(size);
+    const parts = text.split(" · ");
+    let best = null;
+    for (let i = 1; i < parts.length; i++) {
+      const lines = [parts.slice(0, i).join(" · ") + " ·", parts.slice(i).join(" · ")];
+      const w = Math.max(...lines.map((l) => ctx.measureText(l).width));
+      if (w <= maxW && (!best || w < best.w)) best = { w, lines };
+    }
+    if (best) return { size, spacing, lines: best.lines };
+    const two = balance2(ctx, text, maxW);
+    if (two.length === 2 && two.join(" ") === text) return { size, spacing, lines: two };
+  }
+  // Very long text: as many 18px lines as it needs (wrap() only shortens past 6 lines).
+  const spacing = set(18);
+  return { size: 18, spacing, lines: wrap(ctx, text, maxW, 6) };
+}
+
 // Doubles pairs ("A / B") get one partner per line so neither name is cut off.
 function sideLines(ctx, name, maxW) {
   const partners = String(name).split(/\s*\/\s*/).filter(Boolean);
@@ -369,24 +396,31 @@ export function renderSocial(canvas, data, opts) {
   const badge = 58;
   const badgeTop = y - 40;
   const meta = [sport.label, metaLine(data)].filter(Boolean).join(" · ").toUpperCase();
-  ctx.font = font(600, 26);
-  ctx.letterSpacing = "4px";
-  const metaText = fitText(ctx, meta, headMaxW - badge - 18);
-  const groupW = badge + 18 + ctx.measureText(metaText).width;
-  const gx = Math.round(W / 2 - groupW / 2);
+  // Never crop the eyebrow: shrink it a little, then break it over 2 (or 3) lines,
+  // preferring breaks between the "·" parts. The block stays next to the badge.
+  const textW = headMaxW - badge - 18;
+  const eb = fitEyebrow(ctx, meta, textW);
+  ctx.font = font(600, eb.size);
+  ctx.letterSpacing = `${eb.spacing}px`;
+  const blockW = Math.max(...eb.lines.map((l) => ctx.measureText(l).width));
+  const lineH = Math.round(eb.size * 1.3);
+  const ebH = lineH * eb.lines.length;
+  const rowH = Math.max(badge, ebH);
+  const gx = Math.round(W / 2 - (badge + 18 + blockW) / 2);
+  const bcy = badgeTop + rowH / 2;
   ctx.fillStyle = t.panel;
   ctx.beginPath();
-  ctx.arc(gx + badge / 2, badgeTop + badge / 2, badge / 2, 0, Math.PI * 2);
+  ctx.arc(gx + badge / 2, bcy, badge / 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = t.line;
   ctx.lineWidth = 2;
   ctx.stroke();
-  drawSportIcon(ctx, sport.id, gx + badge * 0.19, badgeTop + badge * 0.19, badge * 0.62, t.text, t.accent);
+  drawSportIcon(ctx, sport.id, gx + badge * 0.19, bcy - badge / 2 + badge * 0.19, badge * 0.62, t.text, t.accent);
   ctx.fillStyle = t.accent;
   ctx.textAlign = "left";
-  ctx.fillText(metaText, gx + badge + 18, badgeTop + badge / 2 + 9);
+  eb.lines.forEach((l, i) => ctx.fillText(l, gx + badge + 18, bcy - ebH / 2 + i * lineH + lineH / 2 + eb.size * 0.35));
   ctx.letterSpacing = "0px";
-  y = badgeTop + badge + 6;
+  y = badgeTop + rowH + 6;
 
   // Headline, centred. "Home vs Away" titles go line by line: home, a small "vs", away.
   const headText = String(title || displayTitle(data)).trim();
