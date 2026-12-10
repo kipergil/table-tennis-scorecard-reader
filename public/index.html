@@ -12,8 +12,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- Umami: page views only. data-exclude-hash keeps #/card/<id> routes out of the recorded URL. -->
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="snapscorecard.vercel.app" data-exclude-hash="true"></script>
+  <!-- Umami: page views only. data-exclude-hash keeps #/card/<id> routes out of the recorded URL;
+       the hook drops custom events (such as the feedback widget's "feedback-sent"). -->
+  <script>function snapUmami(type, p) { return p && p.name ? false : p; }</script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="snapscorecard.vercel.app" data-exclude-hash="true" data-before-send="snapUmami"></script>
+  <!-- Feedback widget (kipergil.github.io/feedback): messages go to the Directus "feedback" collection. -->
+  <script defer src="https://kipergil.github.io/feedback/feedback.js?v=1" data-endpoint="https://directus-kips-u25134.vm.elestio.app" data-app="SnapScoreCard"></script>
 </head>
 <body>
   <header class="topbar">
@@ -552,6 +556,7 @@
           <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by SnapScoreCard. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
           <details><summary>It misread some numbers. What should I do?</summary><p>Correct them on the <b>Check scores</b> step, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
           <details><summary>Can I use it for other sports?</summary><p>Table tennis, padel and pickleball for now. Cards from other sports are rejected with a message rather than guessed.</p></details>
+          <details><summary>Something didn't work, or you have an idea?</summary><p>Use the round feedback button in the bottom corner, or <button class="link" type="button" data-feedback-open>send feedback</button>. Every message is read. Add your email only if you'd like a reply.</p></details>
           <details><summary>Light or dark?</summary><p>SnapScoreCard follows your device's setting. The button at the right of the top bar switches between system, light and dark.</p></details>
         </section>
 
@@ -582,6 +587,7 @@
         <button class="link" type="button" data-action="help">How to use</button>
         <button class="link" type="button" data-action="links">Public links</button>
         <button class="link" type="button" data-action="history">History</button>
+        <button class="link" type="button" data-feedback-open>Send feedback</button>
       </nav>
       <a class="btn btn-small kofi-btn" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">☕ Buy me a coffee</a>
     </div>
