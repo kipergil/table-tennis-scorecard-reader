@@ -1006,3 +1006,28 @@ $("#leaveDialog").addEventListener("click", (e) => {
     catch { input.select(); toast("Press Ctrl+C / ⌘C to copy", true); }
   });
 })();
+
+// ---------- feedback widget: keep its round button clear of the pinned step buttons ----------
+// The widget (kipergil.github.io/feedback) sits in the bottom corner. On the Check and social steps the
+// Continue / Download / Share bar is pinned to the bottom too, so lift the button above that bar while
+// it is on screen and would sit under the button. Page styles override the widget's own --offset.
+(function keepFeedbackClear() {
+  const update = () => {
+    const host = document.querySelector("[data-app-feedback]");
+    if (!host) return;
+    const bar = [...document.querySelectorAll("#viewWorkspace .step-actions")].find((e) => e.offsetParent && getComputedStyle(e).position === "sticky");
+    let lift = 0;
+    if (bar && !$("#viewWorkspace").hidden) {
+      const r = bar.getBoundingClientRect();
+      if (r.right > innerWidth - 72 && r.top < innerHeight) lift = Math.round(innerHeight - r.top + 12);
+    }
+    if (lift) host.style.setProperty("--offset", lift + "px");
+    else host.style.removeProperty("--offset");
+  };
+  let raf = 0;
+  const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
+  new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ["hidden"], subtree: true, childList: true });
+  addEventListener("resize", schedule);
+  addEventListener("scroll", schedule, { passive: true });
+  schedule();
+})();

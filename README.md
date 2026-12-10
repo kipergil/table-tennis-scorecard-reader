@@ -58,6 +58,15 @@ When an aim's main action succeeds, a **"✓ Done. What next?"** row offers the 
 - Below 720px the top-bar links fold into a menu button (☰) that opens a full-width dropdown. It closes on a choice, a tap outside or Escape. The theme button stays visible beside it.
 - A footer on every page (app, public share pages, 404) links to Ko-fi (no name shown). A "Enjoying SnapScoreCard?" support card sits at the bottom of the upload page and the guide. All links go to https://ko-fi.com/kipergil.
 
+## Feedback
+
+The shared feedback widget from [kipergil.github.io/feedback](https://github.com/kipergil/kipergil.github.io/tree/master/feedback) is loaded on the app and on public share pages (`data-app="SnapScoreCard"`). Messages go to the `feedback` collection in Directus (`https://directus-kips-u25134.vm.elestio.app`); read them in Data Studio under **Content → Feedback**, filtered on `app`.
+
+- Open it from the round button in the bottom corner, the **Send feedback** link in the footer, or the guide's FAQ (`data-feedback-open`).
+- On the Check and social steps the button is lifted above the pinned Continue / Download bar (`keepFeedbackClear` in `app.js`).
+- The widget's Umami `feedback-sent` event is dropped by the `data-before-send` hook, so Umami still records page views only.
+- Directus CORS already allows `*.vercel.app`; add a custom domain to `CORS_ORIGIN` if the app moves to one.
+
 ## Light and dark theme
 
 All colours are CSS variables. The app follows the system theme by default. The button in the top bar cycles **System → Light → Dark**, and the choice is remembered on the device and applied before first paint, so there is no flash. Public share pages use the same theme and toggle. Social images keep their own colour presets, since they are posted elsewhere.
