@@ -96,10 +96,10 @@ Environment variables (Vercel):
 | `DIRECTUS_URL`, `DIRECTUS_SERVICE_TOKEN` | service account limited to `snapscorecard_*` | same |
 | `DEVICE_SECRET` | random secret | same |
 | `CLERK_PUBLISHABLE_KEY` | `pk_live_…` (snapscorecard.xyz instance) | `pk_test_…` (development instance) |
-| `STRIPE_SECRET_KEY` | live restricted key (Checkout Sessions write) | test restricted key |
-| `STRIPE_WEBHOOK_SECRET` | live and test endpoint secrets, comma-separated | — |
+| `STRIPE_SECRET_KEY` | live key (Ko-fi account) | same live key |
+| `STRIPE_WEBHOOK_SECRET` | webhook endpoint secrets, comma-separated (live and test) | same |
 
-Without `DIRECTUS_*`, `DEVICE_SECRET` and `CLERK_PUBLISHABLE_KEY` (e.g. `npm start` locally) metering is off and scans are unlimited, as before. Without `STRIPE_SECRET_KEY` the packs show "Coming soon". The key prefix (`sk_test_`/`rk_test_` or live) decides which price ids are used.
+Without `DIRECTUS_*`, `DEVICE_SECRET` and `CLERK_PUBLISHABLE_KEY` (e.g. `npm start` locally) metering is off and scans are unlimited, as before. Without `STRIPE_SECRET_KEY` the packs show "Coming soon". The key prefix (`sk_test_`/`rk_test_` or live) decides which price ids are used; when a pack has no Stripe Price for that mode, Checkout charges its `price_minor`/`currency` from Directus directly. Paid orders are credited by the webhook, by the return page, and — as a safety net — on the buyer's next visit (`reconcileOrders`, pending orders from the last 24 hours).
 
 ## Light and dark theme
 
