@@ -67,6 +67,40 @@ The shared feedback widget from [kipergil.github.io/feedback](https://github.com
 - The widget's Umami `feedback-sent` event is dropped by the `data-before-send` hook, so Umami still records page views only.
 - Directus CORS already allows `*.vercel.app`; add a custom domain to `CORS_ORIGIN` if the app moves to one.
 
+## Scans, accounts and payments
+
+Reading a photo costs an AI call, so scans are metered (everything else — sample cards, editing, exports, images, links — stays free):
+
+- **3 free scans per device.** The browser gets a signed device id from `/api/me` (`DEVICE_SECRET` signs it; only a hash is stored). A per-IP backstop (6 free scans a day) stops clearing site data from giving endless free scans.
+- **Accounts with [Clerk](https://clerk.com)** (email code or email + password). Signing up adds **1 bonus scan**. The server checks Clerk session tokens against the instance's public keys (JWKS), so no Clerk secret key is needed. The session token carries an `email` claim (Clerk config `session.claims`).
+- **Scan packs with Stripe Checkout** (GBP): Starter 20 scans £2.99, Club 60 £6.99, Season 200 £17.99. Scans never expire; all sales are final except where the law says otherwise.
+- A failed read is always given back. Free scans are used before paid ones.
+
+Data lives in Directus, folder **snapscorecard** (`scripts/directus-setup.mjs` creates it; safe to re-run):
+
+| Collection | Holds |
+|---|---|
+| `snapscorecard_users` | one row per Clerk user: email, cached credit balance, sign-up bonus flag |
+| `snapscorecard_devices` | free scans used per hashed device id |
+| `snapscorecard_packages` | packs on sale, with live (`stripe_price_id`) and test (`stripe_test_price_id`) Stripe prices |
+| `snapscorecard_ledger` | every credit change; the balance is `SUM(delta)`; the unique `ref` makes grants idempotent |
+| `snapscorecard_orders` | Stripe Checkout sessions: pending → paid / expired / failed, `livemode` |
+| `snapscorecard_ai_calls` | one row per read: free/credit/none, ok/failed, sport, duration. No photos, names or scores |
+
+API: `GET /api/me` (allowance, balance, packs; `?session_id=` confirms a checkout), `POST /api/checkout` (signed in; returns the Stripe URL), `POST /api/stripe-webhook` (signature-checked; `checkout.session.*` events), and `POST /api/extract` now answers `402` with `code: sign_in | no_credits` when no scan is left.
+
+Environment variables (Vercel):
+
+| Variable | Production | Preview |
+|---|---|---|
+| `DIRECTUS_URL`, `DIRECTUS_SERVICE_TOKEN` | service account limited to `snapscorecard_*` | same |
+| `DEVICE_SECRET` | random secret | same |
+| `CLERK_PUBLISHABLE_KEY` | `pk_live_…` (snapscorecard.xyz instance) | `pk_test_…` (development instance) |
+| `STRIPE_SECRET_KEY` | live key (Ko-fi account) | same live key |
+| `STRIPE_WEBHOOK_SECRET` | webhook endpoint secrets, comma-separated (live and test) | same |
+
+Without `DIRECTUS_*`, `DEVICE_SECRET` and `CLERK_PUBLISHABLE_KEY` (e.g. `npm start` locally) metering is off and scans are unlimited, as before. Without `STRIPE_SECRET_KEY` the packs show "Coming soon". The key prefix (`sk_test_`/`rk_test_` or live) decides which price ids are used; when a pack has no Stripe Price for that mode, Checkout charges its `price_minor`/`currency` from Directus directly. Paid orders are credited by the webhook, by the return page, and — as a safety net — on the buyer's next visit (`reconcileOrders`, pending orders from the last 24 hours).
+
 ## Light and dark theme
 
 All colours are CSS variables. The app follows the system theme by default. The button in the top bar cycles **System → Light → Dark**, and the choice is remembered on the device and applied before first paint, so there is no flash. Public share pages use the same theme and toggle. Social images keep their own colour presets, since they are posted elsewhere.

@@ -12,7 +12,7 @@
           "value": "table-tennis-scorecard-reader-lyart.vercel.app"
         }
       ],
-      "destination": "https://snapscorecard.vercel.app/",
+      "destination": "https://www.snapscorecard.xyz/",
       "permanent": true
     },
     {
@@ -23,8 +23,30 @@
           "value": "table-tennis-scorecard-reader-lyart.vercel.app"
         }
       ],
-      "destination": "https://snapscorecard.vercel.app/:path+",
+      "destination": "https://www.snapscorecard.xyz/:path+",
       "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "snapscorecard.vercel.app"
+        }
+      ],
+      "destination": "https://www.snapscorecard.xyz/",
+      "permanent": false
+    },
+    {
+      "source": "/:path((?!api/).+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "snapscorecard.vercel.app"
+        }
+      ],
+      "destination": "https://www.snapscorecard.xyz/:path",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -36,6 +58,15 @@
   "functions": {
     "api/extract.js": {
       "maxDuration": 60
+    },
+    "api/me.js": {
+      "maxDuration": 30
+    },
+    "api/checkout.js": {
+      "maxDuration": 30
+    },
+    "api/stripe-webhook.js": {
+      "maxDuration": 30
     }
   }
 }

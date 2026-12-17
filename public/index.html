@@ -15,7 +15,7 @@
   <!-- Umami: page views only. data-exclude-hash keeps #/card/<id> routes out of the recorded URL;
        the hook drops custom events (such as the feedback widget's "feedback-sent"). -->
   <script>function snapUmami(type, p) { return p && p.name ? false : p; }</script>
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="snapscorecard.vercel.app" data-exclude-hash="true" data-before-send="snapUmami"></script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="www.snapscorecard.xyz,snapscorecard.xyz" data-exclude-hash="true" data-before-send="snapUmami"></script>
   <!-- Feedback widget (kipergil.github.io/feedback): messages go to the Directus "feedback" collection. -->
   <script defer src="https://kipergil.github.io/feedback/feedback.js?v=1" data-endpoint="https://directus-kips-u25134.vm.elestio.app" data-app="SnapScoreCard"></script>
 </head>
@@ -32,6 +32,10 @@
         <button class="nav-btn" data-action="links">Links <span class="count" id="linksCount" hidden></span></button>
         <button class="nav-btn" data-action="help">How to use</button>
       </nav>
+      <button class="acct-btn" id="acctBtn" type="button" data-action="account" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.8 19.5c1.3-3.3 4-5 7.2-5s5.9 1.7 7.2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="acctLabel">Sign in</span>
+      </button>
       <button class="theme-btn" id="themeToggle" type="button"></button>
       <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="mb-open" d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="mb-close" d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -48,6 +52,17 @@
         <p class="lede">Upload a photo of any league or match scorecard. We work out the sport and read it, you check it, then download a clean PDF, post the result to Instagram or send round a link.</p>
       </div>
 
+      <div class="pending-card" id="pendingCard" hidden>
+        <img id="pendingImg" alt="" />
+        <div class="pending-text">
+          <b id="pendingTitle">Your photo is waiting</b>
+          <span class="muted" id="pendingSub">Read it now, or discard it.</span>
+        </div>
+        <div class="pending-actions">
+          <button class="btn btn-small" type="button" data-action="readPending">Read it now</button>
+          <button class="btn btn-small btn-ghost" type="button" data-action="dropPending">Discard</button>
+        </div>
+      </div>
       <div class="dropzone" id="dropzone">
         <input type="file" id="fileInput" accept="image/*" hidden />
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
@@ -79,6 +94,7 @@
           </div>
         </div>
       </div>
+      <p class="scan-meter" id="scanMeter" hidden></p>
 
       <ol class="steps">
         <li><span>1</span><div><b>Upload</b><p>Any angle, any lighting, handwriting too. The sport is detected for you.</p></div></li>
@@ -102,7 +118,7 @@
           <p class="muted">Know a captain, club or teammate still typing up results? Send them the app.</p>
         </div>
         <div class="invite-link">
-          <input id="inviteUrl" type="text" readonly aria-label="App link" value="https://snapscorecard.vercel.app" />
+          <input id="inviteUrl" type="text" readonly aria-label="App link" value="https://www.snapscorecard.xyz" />
           <button class="btn btn-small" type="button" data-invite="copy">Copy link</button>
         </div>
         <div class="invite-btns">
@@ -555,6 +571,7 @@
           <details><summary>Where are my scorecards stored?</summary><p>In this browser on this device (History). They aren't uploaded anywhere unless you create a public link. Clearing your browser data, or <b>Clear all</b> in History, removes them.</p></details>
           <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by SnapScoreCard. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
           <details><summary>It misread some numbers. What should I do?</summary><p>Correct them on the <b>Check scores</b> step, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
+          <details><summary>Is it free?</summary><p>Every device gets <b>3 free scans</b>. Create a free account for <b>1 more</b>. After that, buy a scan pack: <b>20 scans for £2.99</b>, <b>60 for £6.99</b> or <b>200 for £17.99</b>. Scans never expire, and a scan that fails to read is given back. The sample cards, editing, downloads, images and links are always free. Payments are handled by Stripe; all sales are final, except where the law says otherwise.</p></details>
           <details><summary>Can I use it for other sports?</summary><p>Table tennis, padel and pickleball for now. Cards from other sports are rejected with a message rather than guessed.</p></details>
           <details><summary>Something didn't work, or you have an idea?</summary><p>Use the round feedback button in the bottom corner, or <button class="link" type="button" data-feedback-open>send feedback</button>. Every message is read. Add your email only if you'd like a reply.</p></details>
           <details><summary>Light or dark?</summary><p>SnapScoreCard follows your device's setting. The button at the right of the top bar switches between system, light and dark.</p></details>
@@ -600,6 +617,30 @@
       <button class="btn btn-small btn-ghost" type="button" data-leave="stay">Keep editing</button>
       <button class="btn btn-small btn-ghost" type="button" data-leave="keep">Keep in History</button>
       <button class="btn btn-small btn-danger" type="button" data-leave="discard">Discard</button>
+    </div>
+  </dialog>
+  <dialog id="buyDialog" class="buy-dialog" aria-labelledby="buyTitle">
+    <button class="dlg-close" type="button" data-action="closeDialog" aria-label="Close">×</button>
+    <h3 id="buyTitle">Buy scans</h3>
+    <p class="muted" id="buyLede">Each scan reads one scorecard photo. Scans never expire.</p>
+    <div class="signin-cta" id="buySignin" hidden>
+      <button class="btn" type="button" data-action="signUp">Create a free account</button>
+      <button class="btn btn-ghost" type="button" data-action="signIn">Sign in</button>
+    </div>
+    <div class="packs" id="packs"></div>
+    <p class="buy-note" id="buyNote">Secure payment by Stripe. Scans never expire. All sales are final, except where the law says otherwise.</p>
+  </dialog>
+  <dialog id="acctDialog" class="acct-dialog" aria-labelledby="acctTitle">
+    <button class="dlg-close" type="button" data-action="closeDialog" aria-label="Close">×</button>
+    <p class="eyebrow">Signed in as</p>
+    <h3 id="acctTitle" class="acct-email">Signed in</h3>
+    <div class="acct-balance">
+      <div><b id="acctCredits">0</b><span id="acctCreditsLbl">scans in your account</span></div>
+      <div id="acctFreeBox"><b id="acctFree">0</b><span id="acctFreeLbl">free scans on this device</span></div>
+    </div>
+    <div class="confirm-actions">
+      <button class="btn btn-small btn-ghost" type="button" data-action="signOut">Sign out</button>
+      <button class="btn btn-small" type="button" data-action="buy">Buy scans</button>
     </div>
   </dialog>
   <dialog id="zoomDialog"><img id="zoomImg" alt="Scorecard full size" /><form method="dialog"><button class="btn btn-small">Close</button></form></dialog>
