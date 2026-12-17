@@ -90,6 +90,8 @@ Data lives in Directus, folder **snapscorecard** (`scripts/directus-setup.mjs` c
 
 API: `GET /api/me` (allowance, balance, packs; `?session_id=` confirms a checkout), `POST /api/checkout` (signed in; returns the Stripe URL), `POST /api/stripe-webhook` (signature-checked; `checkout.session.*` events), `POST /api/events` (batch of up to 20 `{type, sport, detail}`; unknown types and free text are dropped; always `204`), and `POST /api/extract` now answers `402` with `code: sign_in | no_credits` when no scan is left.
 
+Dashboards: `node scripts/directus-dashboards.mjs` (with `DIRECTUS_URL` and an admin `DIRECTUS_TOKEN`) builds two Directus Insights dashboards, **SnapScoreCard · AI reads** and **SnapScoreCard · Growth & revenue**. Re-running replaces their panels.
+
 Environment variables (Vercel):
 
 | Variable | Production | Preview |
