@@ -103,7 +103,7 @@ const COLLECTIONS = [
   },
   {
     collection: `${P}packages`, icon: "sell", display: "{{name}} · {{scans}} scans", sort: "sort",
-    note: "Scan packages on sale. Prices in minor units (pence). stripe_price_id links the Stripe Price.",
+    note: "Scan packages on sale. Prices in minor units (pence). stripe_price_id is the live Stripe Price, stripe_test_price_id the test-mode one.",
     fields: [
       uuidPk(),
       str("code", { unique: true, required: true, len: 32, note: "Stable key used by the app, e.g. starter." }),
@@ -111,7 +111,8 @@ const COLLECTIONS = [
       int("scans", { required: true }),
       int("price_minor", { required: true, note: "Price in pence (or the currency's minor unit)." }),
       str("currency", { def: "gbp", required: true, len: 3 }),
-      str("stripe_price_id", { unique: true }),
+      str("stripe_price_id", { unique: true, note: "Live-mode Stripe Price (price_…)." }),
+      str("stripe_test_price_id", { unique: true, note: "Test-mode Stripe Price, used by preview deployments." }),
       str("badge", { note: "Optional label, e.g. Best value." }),
       bool("active", true),
       int("sort"),
@@ -145,6 +146,7 @@ const COLLECTIONS = [
       int("amount_minor", { required: true }),
       str("currency", { def: "gbp", required: true, len: 3 }),
       select("status", ["pending", "paid", "expired", "failed"], { def: "pending" }),
+      bool("livemode", false, "True for real payments; false for Stripe test mode."),
       text("receipt_url"),
       dateCreated(), dateUpdated(),
     ],

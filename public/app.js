@@ -6,6 +6,7 @@ import { SPORTS, sportOf, scorecardProblems } from "./js/sports.js";
 import { listCards, getCard, saveCard, deleteCard, clearCards } from "./js/store.js";
 import { initThemeToggle } from "./js/theme.js";
 import { sportIconSvg } from "./js/icons.js";
+import { account, applyAccount, authHeaders, confirmCheckout, money, onAccountChange, perScan, refreshAccount, signIn, signOut, startCheckout } from "./js/account.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -147,6 +148,15 @@ async function handleFile(file) {
   } catch {
     return toast("Couldn't open that image. Try a JPEG or PNG.", true);
   }
+  return readImage(image);
+}
+
+async function readImage(image) {
+  // Out of scans already: keep the photo and ask first, rather than showing the scanner and failing.
+  if (account.billing && account.free_left < 1 && (!account.signed_in || account.credits < 1)) {
+    setPending(image);
+    return openBuy(account.signed_in ? "no_credits" : "sign_in");
+  }
   $("#procImg").src = image;
   $("#procBg").src = image;
   show("Processing");
@@ -171,15 +181,26 @@ async function handleFile(file) {
   try {
     const res = await fetch("api/extract", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ image, media_type: "image/jpeg", sport: getSportPref() }),
     });
     let body = {};
     try { body = await res.json(); } catch { /* non-JSON */ }
+    if (res.status === 402 || res.status === 401) {
+      // Out of scans or signed out: keep the photo so it can be read straight after.
+      show("Upload");
+      setPending(image);
+      if (res.status === 401) { toast(body.error || "Please sign in again.", true); signIn("in"); }
+      else openBuy(body.code || "no_credits");
+      refreshAccount();
+      return;
+    }
     if (!res.ok) {
       const msg = res.status === 404 ? "No AI backend found. Run the app with `npm start` or try the sample card." : body.error || `Request failed (${res.status}).`;
       throw new Error(msg);
     }
+    if (body.account) applyAccount(body.account);
+    setPending(null);
     await createCard(image, normalize(body.data));
   } catch (err) {
     show("Upload");
@@ -749,6 +770,131 @@ async function onLeaveChoice(choice) {
   await actions.newCard();
 }
 
+/* ---------------- account, scans & checkout ---------------- */
+
+const PENDING_KEY = "snapscorecard.pending";
+state.pending = (() => { try { return sessionStorage.getItem(PENDING_KEY) || null; } catch { return null; } })();
+
+function setPending(image) {
+  state.pending = image || null;
+  try {
+    if (image) sessionStorage.setItem(PENDING_KEY, image);
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch { /* too big or private mode: it stays for this page only */ }
+  renderAccount();
+  if (image) $("#pendingCard").scrollIntoView({ block: "nearest" });
+}
+
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+function renderAccount() {
+  const a = account;
+  const btn = $("#acctBtn");
+  btn.hidden = !a.billing;
+  if (a.billing) {
+    $("#acctLabel").textContent = a.signed_in ? String(a.credits + a.free_left) : "Sign in";
+    btn.classList.toggle("signed-in", a.signed_in);
+    btn.setAttribute("aria-label", a.signed_in ? `Account: ${plural(a.credits + a.free_left, "scan")} left` : "Sign in");
+    btn.title = a.signed_in ? `${plural(a.credits + a.free_left, "scan")} left` : "Sign in or create an account";
+  }
+
+  const meter = $("#scanMeter");
+  meter.hidden = !a.billing;
+  if (a.billing) {
+    let text, link;
+    if (a.signed_in) {
+      const total = a.credits + a.free_left;
+      text = total ? `<b>${plural(total, "scan")}</b> left` : "You're out of scans.";
+      link = `<button class="link" type="button" data-action="buy">${total ? "Buy more" : "Buy scans"}</button>`;
+    } else if (a.free_left > 0) {
+      text = `<b>${a.free_left} of ${a.free_total}</b> free scans left on this device.`;
+      link = `<button class="link" type="button" data-action="signUp">Create a free account</button> for 1 more.`;
+    } else {
+      text = `You've used your ${a.free_total} free scans.`;
+      link = `<button class="link" type="button" data-action="signUp">Create a free account</button> for 1 more, or <button class="link" type="button" data-action="signIn">sign in</button>.`;
+    }
+    meter.innerHTML = `${text} ${link}`;
+  }
+
+  const pend = $("#pendingCard");
+  pend.hidden = !state.pending;
+  if (state.pending) {
+    $("#pendingImg").src = state.pending;
+    const canRead = !a.billing || a.free_left > 0 || (a.signed_in && a.credits > 0);
+    $("#pendingTitle").textContent = canRead ? "Your photo is ready to read" : "Your photo is waiting";
+    $("#pendingSub").textContent = canRead
+      ? `This uses 1 of your ${plural(a.credits + a.free_left, "scan")}.`
+      : a.signed_in ? "Buy a scan pack to read it." : "Sign in to read it with your free account scan.";
+    $("[data-action='readPending']").textContent = canRead ? "Read it now" : a.signed_in ? "Buy scans" : "Sign in";
+    $("[data-action='readPending']").dataset.mode = canRead ? "read" : "pay";
+  }
+
+  if ($("#acctDialog").open) fillAccount();
+}
+onAccountChange(renderAccount);
+
+function closeDialogs() { $$("dialog[open]").forEach((d) => d.close()); }
+
+function fillAccount() {
+  $("#acctTitle").textContent = account.email || "Signed in";
+  $("#acctCredits").textContent = account.credits;
+  $("#acctFree").textContent = account.free_left;
+  $("#acctCreditsLbl").textContent = `${account.credits === 1 ? "scan" : "scans"} in your account`;
+  $("#acctFreeLbl").textContent = `free ${account.free_left === 1 ? "scan" : "scans"} on this device`;
+  $("#acctFreeBox").hidden = !account.free_left;
+}
+function openAccount() {
+  fillAccount();
+  $("#acctDialog").showModal();
+}
+
+/** Buy screen. `why`: buy (from a menu) · no_credits · sign_in (anonymous, out of free scans). */
+function openBuy(why = "buy") {
+  closeDialogs();
+  const a = account;
+  const signedOut = !a.signed_in;
+  $("#buyTitle").textContent = why === "sign_in" ? `You've used your ${a.free_total} free scans` : why === "no_credits" ? "You're out of scans" : "Buy scans";
+  $("#buyLede").textContent = signedOut
+    ? "Create a free account to get 1 more free scan. After that, scan packs start at " + (a.packages[0] ? money(a.packages[0].price_minor, a.packages[0].currency) : "£2.99") + "."
+    : "Each scan reads one scorecard photo. Scans never expire.";
+  $("#buySignin").hidden = !signedOut;
+  const off = a.payments === "off";
+  $("#packs").innerHTML = a.packages.map((p) => `
+    <div class="pack${p.badge === "Best value" ? " best" : ""}">
+      ${p.badge ? `<span class="pack-badge">${escapeHtml(p.badge)}</span>` : ""}
+      <b class="pack-name">${escapeHtml(p.name)}</b>
+      <span class="pack-scans">${p.scans} scans</span>
+      <span class="pack-price">${money(p.price_minor, p.currency)}</span>
+      <span class="pack-per">${perScan(p.price_minor, p.scans, p.currency)}</span>
+      <button class="btn btn-small${p.badge === "Best value" ? "" : " btn-ghost"}" type="button" data-action="${signedOut ? "signUp" : "checkout"}" data-pack="${p.code}" ${off && !signedOut ? "disabled" : ""}>
+        ${signedOut ? "Sign up to buy" : off ? "Coming soon" : "Buy"}
+      </button>
+    </div>`).join("");
+  $("#buyNote").textContent = (a.payments === "test" ? "Test mode: no real money is taken. Pay with card 4242 4242 4242 4242, any future date and any CVC. " : "")
+    + "Secure payment by Stripe. Scans never expire. All sales are final, except where the law says otherwise.";
+  $("#buyDialog").showModal();
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+async function initAccount() {
+  renderAccount();
+  const params = new URLSearchParams(location.search);
+  const result = params.get("checkout");
+  if (result) history.replaceState(null, "", location.pathname + location.hash);
+  await refreshAccount();
+  if (result === "cancel") toast("Checkout cancelled. No payment was taken.");
+  if (result === "success" && params.get("session_id")) {
+    toast("Confirming your payment…");
+    const out = await confirmCheckout(params.get("session_id"));
+    if (out?.status === "paid") toast(`Payment received. ${plural(out.scans, "scan")} added to your account.`);
+    else if (out?.status === "pending") toast("Payment is still processing. Your scans will appear shortly.");
+    else toast("We couldn't confirm that payment. If you were charged, use Send feedback and we'll sort it out.", true);
+  }
+}
+
 /* ---------------- actions ---------------- */
 
 const actions = {
@@ -777,6 +923,15 @@ const actions = {
     return createCard(drawSamplePhoto(sample), normalize(structuredClone(sample)));
   },
   zoom: () => $("#zoomDialog").showModal(),
+  account: () => (account.signed_in ? openAccount() : signIn("in")),
+  signIn: () => { closeDialogs(); return signIn("in"); },
+  signUp: () => { closeDialogs(); return signIn("up"); },
+  signOut: async () => { closeDialogs(); await signOut(); toast("Signed out"); },
+  buy: () => openBuy("buy"),
+  checkout: (btn) => withBusy(btn, () => startCheckout(btn.dataset.pack)),
+  closeDialog: (btn) => btn.closest("dialog")?.close(),
+  readPending: () => { const img = state.pending; if (img) return readImage(img); },
+  dropPending: () => setPending(null),
   recalc: () => { recalc(state.card.data); renderEditor(); persist(); toast(`Totals recalculated from the ${sportOf(state.card.data).unit.toLowerCase()} scores`); },
   addMatch: () => { state.card.data.matches.push(emptyMatch()); renderMatches(); persist(); },
   gotoShare: () => focusShareCard(),
@@ -972,6 +1127,7 @@ $(".guide-toc").addEventListener("click", (e) => {
 renderSportPicker();
 updateHistoryCount();
 route();
+initAccount();
 
 $("#leaveDialog").addEventListener("click", (e) => {
   const b = e.target.closest("[data-leave]");
@@ -981,7 +1137,7 @@ $("#leaveDialog").addEventListener("click", (e) => {
 
 // ---------- "Share with friends" invite card (home page) ----------
 (function initInvite() {
-  const url = "https://snapscorecard.vercel.app";
+  const url = "https://www.snapscorecard.xyz";
   const text = "Snap a photo of a table tennis, padel or pickleball scorecard and get the results as a shareable image, link or PDF:";
   const e = encodeURIComponent;
   const links = {

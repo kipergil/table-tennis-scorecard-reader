@@ -25,7 +25,7 @@ function send(res, { status, headers, body }, head = false) {
   res.end(head ? undefined : body);
 }
 
-async function readJson(req) {
+async function readRaw(req) {
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
@@ -33,7 +33,12 @@ async function readJson(req) {
     if (size > MAX_BODY) throw Object.assign(new Error("Body too large"), { status: 413 });
     chunks.push(chunk);
   }
-  return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
+  return Buffer.concat(chunks);
+}
+
+async function readJson(req) {
+  const raw = await readRaw(req);
+  return raw.length ? JSON.parse(raw.toString("utf8")) : {};
 }
 
 const server = http.createServer(async (req, res) => {
@@ -47,6 +52,8 @@ const server = http.createServer(async (req, res) => {
         pathname: url.pathname,
         headers: req.headers,
         readBody: () => readJson(req),
+        readRaw: () => readRaw(req),
+        query: url.searchParams,
         ip: req.socket.remoteAddress,
       });
       if (out) return send(res, out, isHead);
