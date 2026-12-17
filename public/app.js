@@ -6,7 +6,7 @@ import { SPORTS, sportOf, scorecardProblems } from "./js/sports.js";
 import { listCards, getCard, saveCard, deleteCard, clearCards } from "./js/store.js";
 import { initThemeToggle } from "./js/theme.js";
 import { sportIconSvg } from "./js/icons.js";
-import { account, applyAccount, authHeaders, confirmCheckout, money, onAccountChange, perScan, refreshAccount, signIn, signOut, startCheckout } from "./js/account.js";
+import { account, applyAccount, authHeaders, confirmCheckout, money, onAccountChange, perScan, refreshAccount, signIn, signOut, startCheckout, track } from "./js/account.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -191,7 +191,7 @@ async function readImage(image) {
       show("Upload");
       setPending(image);
       if (res.status === 401) { toast(body.error || "Please sign in again.", true); signIn("in"); }
-      else openBuy(body.code || "no_credits");
+      else { track("limit_hit", { detail: body.code }); openBuy(body.code || "no_credits"); }
       refreshAccount();
       return;
     }
@@ -534,6 +534,7 @@ const stepId = (step) => `#step${step[0].toUpperCase()}${step.slice(1)}`;
 // Navigate (adds a browser history entry, so Back walks through the steps).
 function goStep(step) {
   if (!state.card) return;
+  if (state.step === "check" && step !== "check") track("check_done", { sport: state.card.data.sport });
   const hash = `#/card/${state.card.id}/${step}`;
   // Switch right away; pushState records the step without a hashchange round trip.
   // Back/Forward still fire hashchange, which route() turns back into setStep().
@@ -759,6 +760,7 @@ async function onLeaveChoice(choice) {
     clearTimeout(saveTimer);
     saveTimer = null;
     await deleteCard(c.id);
+    track("card_discard", { sport: c.data?.sport });
     state.card = null;
     state.freshId = null;
     updateHistoryCount();
@@ -873,8 +875,14 @@ function openBuy(why = "buy") {
     </div>`).join("");
   $("#buyNote").textContent = (a.payments === "test" ? "Test mode: no real money is taken. Pay with card 4242 4242 4242 4242, any future date and any CVC. " : "")
     + "Secure payment by Stripe. Scans never expire. All sales are final, except where the law says otherwise.";
+  buyChosen = false;
   $("#buyDialog").showModal();
+  track(why === "buy" ? "buy_view" : "paywall_view", { detail: why });
 }
+// Closed without picking a pack or signing up: count it as a dismissal.
+let buyChosen = false;
+$("#buyDialog").addEventListener("click", (e) => { if (e.target.closest('[data-action="checkout"],[data-action="signUp"],[data-action="signIn"]')) buyChosen = true; });
+$("#buyDialog").addEventListener("close", () => { if (!buyChosen) track("paywall_dismiss"); });
 
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -886,7 +894,7 @@ async function initAccount() {
   const result = params.get("checkout");
   if (result) history.replaceState(null, "", location.pathname + location.hash);
   await refreshAccount();
-  if (result === "cancel") toast("Checkout cancelled. No payment was taken.");
+  if (result === "cancel") { toast("Checkout cancelled. No payment was taken."); track("checkout_cancel"); }
   if (result === "success" && params.get("session_id")) {
     toast("Confirming your payment…");
     const out = await confirmCheckout(params.get("session_id"));
@@ -921,6 +929,7 @@ const actions = {
   sample: async () => {
     const pref = getSportPref();
     const sample = SAMPLES[pref === "auto" ? "table_tennis" : pref];
+    track("sample_open", { sport: sample.sport });
     return createCard(drawSamplePhoto(sample), normalize(structuredClone(sample)));
   },
   zoom: () => $("#zoomDialog").showModal(),
@@ -943,6 +952,7 @@ const actions = {
       const out = await shareRequest("POST", "api/share", { data: card.data, social: card.social, photo: card.image, og: await renderOgImage() });
       await markShared({ id: out.id, token: out.token, url: out.url, syncedAt: Date.now() });
       markDone("link", "Public link created");
+      track("link_create", { sport: card.data.sport });
     }),
   updateShare: (btn) =>
     withBusy(btn, async () => {
@@ -951,6 +961,7 @@ const actions = {
         const out = await shareRequest("PUT", `api/share/${card.share.id}`, { data: card.data, social: card.social, og: await renderOgImage() }, card.share.token);
         await markShared({ ...card.share, url: out.url, syncedAt: Date.now() });
         markDone("link", "Link updated");
+        track("link_update", { sport: card.data.sport });
       } catch (err) {
         if (err.status === 404) { await markShared(undefined); throw new Error("That link no longer exists. Create a new one."); }
         throw err;
@@ -982,6 +993,7 @@ const actions = {
     }
     await markShared(undefined);
     toast("Link removed");
+    track("link_delete", { sport: card.data.sport });
   },
   copyText: async () => {
     try {
@@ -995,6 +1007,7 @@ const actions = {
     const blob = await freshCanvasBlob();
     download(blob, `${slug(state.card.data)}-${state.card.social.size}.jpg`);
     markDone("social", "Image saved");
+    track("social_download", { sport: state.card.data.sport, detail: state.card.social.size });
   },
   shareImage: async () => {
     const blob = await freshCanvasBlob();
@@ -1003,6 +1016,7 @@ const actions = {
       try {
         await navigator.share({ files: [file], title: displayTitle(state.card.data), text: state.card.social.message || undefined });
         markDone("social");
+        track("social_share", { sport: state.card.data.sport, detail: state.card.social.size });
       } catch (e) {
         if (e.name !== "AbortError") toast("Sharing failed. Use Download instead.", true);
       }
@@ -1033,6 +1047,7 @@ document.addEventListener("click", async (e) => {
       if (exp.dataset.export === "pdf") await toPdf(state.card.data, $("#pdfPhoto").checked ? state.card.image : null);
       else exportAs(exp.dataset.export, state.card.data);
       markDone("download", `${exp.querySelector("b").textContent} downloaded`);
+      track("export", { sport: state.card.data.sport, detail: exp.dataset.export });
     } catch (err) {
       toast(err.message, true);
     }
@@ -1151,15 +1166,20 @@ $("#leaveDialog").addEventListener("click", (e) => {
   const input = $("#inviteUrl");
   if (!input) return;
   input.value = url;
-  for (const [k, href] of Object.entries(links)) { const a = $(`[data-invite="${k}"]`); if (a) a.href = href; }
+  for (const [k, href] of Object.entries(links)) {
+    const a = $(`[data-invite="${k}"]`);
+    if (!a) continue;
+    a.href = href;
+    a.addEventListener("click", () => track("invite_share", { detail: k }));
+  }
   const native = $('[data-invite="native"]');
   if (navigator.share) native.hidden = false;
   native.addEventListener("click", async () => {
-    try { await navigator.share({ title: "SnapScoreCard", text, url }); } catch {}
+    try { await navigator.share({ title: "SnapScoreCard", text, url }); track("invite_share", { detail: "native" }); } catch {}
   });
   input.addEventListener("focus", () => input.select());
   $('[data-invite="copy"]').addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to a friend!"); }
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to a friend!"); track("invite_share", { detail: "copy" }); }
     catch { input.select(); toast("Press Ctrl+C / ⌘C to copy", true); }
   });
 })();

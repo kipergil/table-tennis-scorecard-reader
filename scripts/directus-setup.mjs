@@ -74,6 +74,13 @@ const select = (field, choices, { def, note, required = true } = {}) => ({
 const m2o = (field, note) => ({ field, type: "uuid", meta: { special: ["m2o"], interface: "select-dropdown-m2o", note: note || null, width: "half" }, schema: {} });
 
 // ---------- the data model ----------
+// Keep in step with EVENT_TYPES in lib/events.js.
+const EVENT_TYPES = [
+  "paywall_view", "paywall_dismiss", "limit_hit", "signin_prompt", "signup_prompt", "buy_view", "checkout_start", "checkout_cancel",
+  "sample_open", "check_done", "export", "social_download", "social_share", "link_create", "link_update", "link_delete",
+  "invite_share", "card_discard",
+];
+
 const COLLECTIONS = [
   {
     collection: `${P}users`, icon: "person", display: "{{email}} ({{credits}} credits)",
@@ -86,6 +93,7 @@ const COLLECTIONS = [
       bool("signup_bonus_given", false, "The one-off sign-up credit has been granted."),
       select("status", ["active", "blocked"], { def: "active" }),
       str("stripe_customer_id", { unique: true, note: "Stripe Customer id, set at first checkout." }),
+      str("utm_source", { len: 64, note: "First-touch utm_source of the browser that signed up." }),
       dateCreated(), dateUpdated(),
     ],
   },
@@ -159,13 +167,32 @@ const COLLECTIONS = [
       m2o("user"),
       str("guest_device", { note: "Hashed device id, guests only." }),
       str("guest_ip", { note: "Hashed IP, guests only." }),
-      select("status", ["pending", "ok", "failed"], { def: "pending" }),
+      select("status", ["pending", "ok", "rejected", "failed"], { def: "pending", note: "rejected = the photo wasn't a supported scorecard; failed = an error." }),
       select("charged", ["free", "credit", "none"], { def: "none" }),
-      str("sport", { len: 32 }),
+      str("sport_hint", { len: 32, note: "Sport picked before upload (auto = detect)." }),
+      str("sport", { len: 32, note: "Sport the AI read." }),
+      int("matches", { note: "Number of matches read (no names or scores are stored)." }),
       str("model", { len: 64 }),
+      int("input_tokens"),
+      int("output_tokens"),
       int("duration_ms"),
+      str("day", { len: 10, note: "Local date (Europe/London), YYYY-MM-DD." }),
       str("error", { len: 255 }),
       dateCreated(), dateUpdated(),
+    ],
+  },
+  {
+    collection: `${P}events`, icon: "insights", display: "{{type}} · {{detail}}",
+    note: "Product events (paywall, checkout, exports, shares…). Only labels and ids: never photos, names or scores.",
+    fields: [
+      uuidPk(),
+      select("type", EVENT_TYPES),
+      m2o("user"),
+      str("guest_device", { note: "Hashed device id, guests only." }),
+      str("sport", { len: 32 }),
+      str("detail", { len: 64, note: "Short label: export format, pack code, paywall reason…" }),
+      str("utm_source", { len: 64, note: "First-touch utm_source." }),
+      dateCreated(),
     ],
   },
 ];
@@ -175,6 +202,7 @@ const RELATIONS = [
   { collection: `${P}orders`, field: "user", related: `${P}users`, one_field: "orders", on_delete: "SET NULL" },
   { collection: `${P}orders`, field: "package", related: `${P}packages`, one_field: null, on_delete: "SET NULL" },
   { collection: `${P}ai_calls`, field: "user", related: `${P}users`, one_field: "ai_calls", on_delete: "SET NULL" },
+  { collection: `${P}events`, field: "user", related: `${P}users`, one_field: "events", on_delete: "SET NULL" },
 ];
 
 // ---------- run ----------

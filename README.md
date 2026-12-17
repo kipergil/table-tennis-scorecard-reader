@@ -85,9 +85,10 @@ Data lives in Directus, folder **snapscorecard** (`scripts/directus-setup.mjs` c
 | `snapscorecard_packages` | packs on sale, with live (`stripe_price_id`) and test (`stripe_test_price_id`) Stripe prices |
 | `snapscorecard_ledger` | every credit change; the balance is `SUM(delta)`; the unique `ref` makes grants idempotent |
 | `snapscorecard_orders` | Stripe Checkout sessions: pending → paid / expired / failed, `livemode` |
-| `snapscorecard_ai_calls` | one row per read: free/credit/none, ok/failed, sport, duration. No photos, names or scores |
+| `snapscorecard_ai_calls` | one row per read: free/credit/none; ok, rejected (not a supported scorecard) or failed; sport hint and detected sport, match count, model, input/output tokens, duration, UK day. No photos, names or scores |
+| `snapscorecard_events` | product events (paywall views and dismissals, checkout started/cancelled, sign-in prompts, sample opened, check done, exports, social image saved/shared, link created/updated/deleted, invites, discards) with sport, a short label and first-touch `utm_source`. Fixed labels only |
 
-API: `GET /api/me` (allowance, balance, packs; `?session_id=` confirms a checkout), `POST /api/checkout` (signed in; returns the Stripe URL), `POST /api/stripe-webhook` (signature-checked; `checkout.session.*` events), and `POST /api/extract` now answers `402` with `code: sign_in | no_credits` when no scan is left.
+API: `GET /api/me` (allowance, balance, packs; `?session_id=` confirms a checkout), `POST /api/checkout` (signed in; returns the Stripe URL), `POST /api/stripe-webhook` (signature-checked; `checkout.session.*` events), `POST /api/events` (batch of up to 20 `{type, sport, detail}`; unknown types and free text are dropped; always `204`), and `POST /api/extract` now answers `402` with `code: sign_in | no_credits` when no scan is left.
 
 Environment variables (Vercel):
 
