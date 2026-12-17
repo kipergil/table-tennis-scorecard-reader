@@ -832,6 +832,7 @@ function renderAccount() {
   if ($("#acctDialog").open) fillAccount();
 }
 onAccountChange(renderAccount);
+window.addEventListener("scans-recovered", (e) => toast(`Payment confirmed. ${plural(e.detail, "scan")} added to your account.`));
 
 function closeDialogs() { $$("dialog[open]").forEach((d) => d.close()); }
 

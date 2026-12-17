@@ -65,6 +65,7 @@ export async function refreshAccount(query = "") {
   account.payments = data.payments || "off";
   account.packages = data.packages || [];
   applyAccount(data);
+  if (data.recovered) window.dispatchEvent(new CustomEvent("scans-recovered", { detail: data.recovered }));
   if (!account.clerk && data.clerk_publishable_key) loadClerk(data.clerk_publishable_key);
   return data;
 }
