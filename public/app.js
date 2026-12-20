@@ -528,6 +528,8 @@ async function markShared(share) {
   state.card.share = share;
   await saveCard(state.card);
   renderShareState();
+  syncSocialControls();
+  drawSocial();
   updateHistoryCount();
 }
 
@@ -702,6 +704,8 @@ function syncSocialControls() {
   $("#sFooter").value = s.footer;
   $("#sPhoto").checked = s.showPhoto;
   $("#sGames").checked = s.showGames;
+  $("#sLink").checked = s.showLink !== false;
+  $("#sLinkWrap").hidden = !state.card.share;
   $$(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === s.size));
   $$(".swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === s.theme));
   // Labels that depend on the sport and the chosen image size.
@@ -721,7 +725,7 @@ function drawSocial() {
     if (!state.card) return;
     await ensureFonts();
     const s = state.card.social;
-    renderSocial($("#socialCanvas"), state.card.data, { ...s, photo: state.photoImg });
+    renderSocial($("#socialCanvas"), state.card.data, { ...s, link: state.card.share?.url, photo: state.photoImg });
   });
 }
 
@@ -732,7 +736,7 @@ function canvasBlob() {
 
 async function freshCanvasBlob() {
   await ensureFonts();
-  renderSocial($("#socialCanvas"), state.card.data, { ...state.card.social, photo: state.photoImg });
+  renderSocial($("#socialCanvas"), state.card.data, { ...state.card.social, link: state.card.share?.url, photo: state.photoImg });
   return canvasBlob();
 }
 
@@ -877,7 +881,7 @@ async function renderLinks() {
         }
         c.share = undefined;
         await saveCard(c);
-        if (state.card?.id === c.id) state.card.share = undefined;
+        if (state.card?.id === c.id) { state.card.share = undefined; syncSocialControls(); drawSocial(); }
         toast("Link removed");
         updateHistoryCount();
         renderLinks();
@@ -1317,6 +1321,7 @@ for (const [id, key] of Object.entries(socialBind)) {
 }
 $("#sPhoto").addEventListener("change", (e) => { state.card.social.showPhoto = e.target.checked; persist(); drawSocial(); });
 $("#sGames").addEventListener("change", (e) => { state.card.social.showGames = e.target.checked; persist(); drawSocial(); });
+$("#sLink").addEventListener("change", (e) => { state.card.social.showLink = e.target.checked; persist(); drawSocial(); });
 
 // Theme swatches.
 for (const [key, t] of Object.entries(THEMES)) {

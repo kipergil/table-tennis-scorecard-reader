@@ -2,6 +2,9 @@
 import { displayTitle, gameString, isSingleMatch, metaLine, resultString, sides } from "./model.js";
 import { formatUnit, sportOf } from "./sports.js";
 import { drawSportIcon } from "./icons.js";
+import qrcode from "./vendor/qrcode.js";
+
+const SITE_HOST = "snapscorecard.xyz";
 
 export const SIZES = {
   post: { w: 1080, h: 1350 },
@@ -209,6 +212,30 @@ function drawBackground(ctx, W, H, t, court) {
   ctx.fillRect(0, 0, W, H);
 }
 
+// QR code on a white tile (dark on light scans best whatever the theme).
+function drawQr(ctx, text, x, y, size) {
+  let qr;
+  try {
+    qr = qrcode(0, "L"); // low error correction = fewer, bigger modules; fine on a screen
+    qr.addData(text);
+    qr.make();
+  } catch {
+    return;
+  }
+  const n = qr.getModuleCount();
+  // Whole-pixel modules with a 2-module quiet zone, centred on the tile.
+  const cell = Math.floor(size / (n + 4));
+  const pad = Math.floor((size - cell * n) / 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(x, y, size, size, 12);
+  ctx.fill();
+  ctx.fillStyle = "#0b1a2e";
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++)
+      if (qr.isDark(r, c)) ctx.fillRect(x + pad + c * cell, y + pad + r * cell, cell, cell);
+}
+
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -351,7 +378,7 @@ function drawScoreGrid(ctx, data, sport, t, x, y, w, avail) {
 }
 
 export function renderSocial(canvas, data, opts) {
-  const { size = "post", theme = "midnight", title, message, footer, showPhoto = true, showGames = true, photo } = opts;
+  const { size = "post", theme = "midnight", title, message, footer, showPhoto = true, showGames = true, showLink = true, link, photo } = opts;
   const { w: W, h: H } = SIZES[size];
   const t = THEMES[theme] || THEMES.midnight;
   canvas.width = W;
@@ -371,6 +398,11 @@ export function renderSocial(canvas, data, opts) {
   ctx.restore();
 
   const P = 84;
+  if (showLink && link) {
+    ctx.font = font(600, 22);
+    ctx.fillStyle = t.muted;
+    ctx.fillText(fitText(ctx, link.replace(/^https?:\/\/(www\.)?/, ""), W / 2 - P), P, 60);
+  }
   const story = size === "story";
   const square = size === "square";
   const single = isSingleMatch(data);
@@ -526,12 +558,19 @@ export function renderSocial(canvas, data, opts) {
   }
 
   // Bottom area reserved for message, story photo and footer.
+  // With a public link, a QR code sits in the bottom-right corner; the message and hashtags
+  // stay to its left, so the match list only has to clear the top of the code.
+  const linkOn = !!(showLink && link);
+  const qrSize = square ? 132 : 165; // 4 or 5 px per module for a 29-module code plus quiet zone
+  const qrTop = H - P + 12 - qrSize;
   ctx.font = font(600, 34);
   const msgLines = message ? wrap(ctx, message, W - P * 2 - 40, 3) : [];
   const msgH = msgLines.length ? msgLines.length * 46 + 30 : 0;
   const footerH = 70;
   const storyPhotoH = hasPhoto && story ? 440 : 0;
-  const bottomLimit = H - P - footerH - msgH - storyPhotoH - (msgH ? 20 : 0);
+  // The footer row (hashtags · QR · site) is taller with a QR code; the message sits above it.
+  const msgBottom = linkOn ? qrTop - 18 : H - P - footerH;
+  const bottomLimit = msgBottom - msgH - storyPhotoH - (msgH ? 20 : 0);
 
   // Match list (or game-by-game chips for a single match).
   if (single) {
@@ -637,13 +676,13 @@ export function renderSocial(canvas, data, opts) {
   // Story: large photo between results and message.
   if (hasPhoto && story) {
     const ph = 400, pw = ph / 1.18;
-    const top = Math.max(y + 10, H - P - footerH - msgH - (msgH ? 20 : 0) - ph - 20);
+    const top = Math.max(y + 10, msgBottom - msgH - (msgH ? 20 : 0) - ph - 20);
     drawPolaroid(ctx, photo, W / 2, top + ph / 2, pw, ph, -0.04);
   }
 
   // Message as a quote with an accent bar.
   if (msgLines.length) {
-    let my = H - P - footerH - msgH;
+    let my = msgBottom - msgH;
     ctx.fillStyle = t.accent;
     roundRect(ctx, P, my, 8, msgH - 20, 4);
     ctx.fill();
@@ -652,19 +691,46 @@ export function renderSocial(canvas, data, opts) {
     msgLines.forEach((l, i) => ctx.fillText(l, P + 32, my + 38 + i * 46));
   }
 
-  // Footer.
-  const fy = H - P + 6;
-  ctx.font = font(500, 24);
-  ctx.fillStyle = t.muted;
-  ctx.fillText(fitText(ctx, footer || "", W - P * 2 - 260), P, fy);
-  ctx.textAlign = "right";
-  ctx.font = font(800, 26);
-  ctx.fillStyle = t.text;
+  // Footer: hashtags left, QR code centred (when the card has a public link), site name right.
+  let fy = H - P + 6;
+  if (linkOn) {
+    const qx = Math.round(W / 2 - qrSize / 2);
+    drawQr(ctx, link, qx, qrTop, qrSize);
+    const mid = qrTop + qrSize / 2;
+    fy = Math.round(mid + 10); // text baseline, visually centred on the code
+    ctx.fillStyle = t.muted;
+    // One line if it fits at a slightly smaller size, otherwise two lines.
+    const tagW = qx - 28 - P;
+    ctx.font = font(500, 22);
+    if (ctx.measureText(footer || "").width > tagW) ctx.font = font(500, 24);
+    const tags = wrap(ctx, footer || "", tagW, 2);
+    const lh = 32;
+    const first = Math.round(mid + 9 - ((tags.length - 1) * lh) / 2);
+    tags.forEach((l, i) => ctx.fillText(fitText(ctx, l, qx - 28 - P), P, first + i * lh));
+  } else {
+    ctx.font = font(500, 24);
+    ctx.fillStyle = t.muted;
+    ctx.fillText(fitText(ctx, footer || "", W - P * 2 - 290), P, fy);
+  }
+  const brandRight = W - P;
+  // Brand and web address in one: "SnapScoreCard" bold, ".xyz" muted, right-aligned.
+  ctx.textAlign = "left";
+  ctx.font = font(800, 28);
   const brand = "SnapScoreCard";
-  ctx.fillText(brand, W - P, fy);
+  const bw = ctx.measureText(brand).width;
+  ctx.font = font(600, 28);
+  const tld = SITE_HOST.slice(SITE_HOST.indexOf("."));
+  const tw = ctx.measureText(tld).width;
+  const bx = brandRight - bw - tw;
+  ctx.font = font(800, 28);
+  ctx.fillStyle = t.text;
+  ctx.fillText(brand, bx, fy);
+  ctx.font = font(600, 28);
+  ctx.fillStyle = t.muted;
+  ctx.fillText(tld, bx + bw, fy);
   ctx.fillStyle = t.accent;
   ctx.beginPath();
-  ctx.arc(W - P - ctx.measureText(brand).width - 18, fy - 9, 8, 0, Math.PI * 2);
+  ctx.arc(bx - 18, fy - 10, 8, 0, Math.PI * 2);
   ctx.fill();
   ctx.textAlign = "left";
 }

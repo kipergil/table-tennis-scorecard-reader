@@ -168,7 +168,7 @@ export async function toPdf(d, photos) {
   }
   doc.setFontSize(8);
   doc.setTextColor(150, 150, 150);
-  doc.text("Generated with SnapScoreCard", M, doc.internal.pageSize.getHeight() - 24);
+  doc.text("Generated with SnapScoreCard · snapscorecard.xyz", M, doc.internal.pageSize.getHeight() - 24);
 
   // The original photo, or every page of a multi-page scorecard, one per PDF page.
   const list = !photos ? [] : Array.isArray(photos) ? photos : [photos];
