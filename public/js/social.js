@@ -3,6 +3,8 @@ import { displayTitle, gameString, isSingleMatch, metaLine, resultString, sides 
 import { formatUnit, sportOf } from "./sports.js";
 import { drawSportIcon } from "./icons.js";
 
+const SITE_HOST = "snapscorecard.xyz";
+
 export const SIZES = {
   post: { w: 1080, h: 1350 },
   square: { w: 1080, h: 1080 },
@@ -657,14 +659,19 @@ export function renderSocial(canvas, data, opts) {
   ctx.font = font(500, 24);
   ctx.fillStyle = t.muted;
   ctx.fillText(fitText(ctx, footer || "", W - P * 2 - 260), P, fy);
+  // Brand with the web address underneath, right-aligned.
   ctx.textAlign = "right";
   ctx.font = font(800, 26);
   ctx.fillStyle = t.text;
   const brand = "SnapScoreCard";
-  ctx.fillText(brand, W - P, fy);
+  const by = fy - 30;
+  ctx.fillText(brand, W - P, by);
   ctx.fillStyle = t.accent;
   ctx.beginPath();
-  ctx.arc(W - P - ctx.measureText(brand).width - 18, fy - 9, 8, 0, Math.PI * 2);
+  ctx.arc(W - P - ctx.measureText(brand).width - 18, by - 9, 8, 0, Math.PI * 2);
   ctx.fill();
+  ctx.font = font(500, 22);
+  ctx.fillStyle = t.muted;
+  ctx.fillText(SITE_HOST, W - P, fy);
   ctx.textAlign = "left";
 }
