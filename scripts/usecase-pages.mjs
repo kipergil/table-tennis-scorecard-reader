@@ -1,0 +1,321 @@
+// Generates the "who it's for" pages (public/for/*.html), robots.txt and sitemap.xml.
+// Run after editing the content below:  node scripts/usecase-pages.mjs
+// Times are typical estimates for doing each step by hand; the pages say so.
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
+const ORIGIN = "https://www.snapscorecard.xyz";
+
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const round5 = (m) => Math.round(m / 5) * 5;
+const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
+
+const PERSONAS = [
+  {
+    slug: "clubs",
+    nav: "Clubs",
+    title: "SnapScoreCard for clubs",
+    metaTitle: "SnapScoreCard for clubs: results online in minutes, not hours",
+    description: "Club owners and secretaries: turn every team's paper scorecard into a checked digital result, a social post and a shareable link in about 5 minutes per fixture.",
+    eyebrow: "For club owners & secretaries",
+    h1: "Every team's result posted the same evening, without the Sunday-night typing",
+    lede: "You run several teams across table tennis, padel or pickleball leagues. The results arrive as photos of paper cards in five WhatsApp chats, and turning them into something members and sponsors see takes hours every week. SnapScoreCard does the typing, the graphic and the link for you.",
+    stat: { value: "~90 h", label: "saved per season for a 6-team club (estimate below)" },
+    pains: [
+      ["Results arrive in five different formats", "Photos in WhatsApp, a text from a captain, a card left on the bar. You chase and decode them before you can do anything."],
+      ["Typing scores is slow and error-prone", "A 10-match league sheet is 40+ numbers. One slip and the league table, and the arguments, follow."],
+      ["Your socials go quiet", "Making a decent results graphic takes 15 minutes per fixture, so most weeks it doesn't happen. Members and sponsors don't see the wins."],
+    ],
+    gains: [
+      ["Snap, check, done", "Photograph the card (or a PDF of several pages). The AI reads every match and game score in about 10 seconds; you tap through to confirm, with anything hard to read flagged."],
+      ["A post-ready result image", "An Instagram-sized result card with your teams, the score and every game, in light or dark, with the sport's icon. No design tool needed."],
+      ["One link for everyone", "Send one public link to the team chat, the club website or the league secretary. It shows the result and full game-by-game scores on any phone."],
+      ["Clean records", "Download a PDF with the original photo attached, or CSV for your spreadsheet. Every card stays in History on your device."],
+    ],
+    compare: {
+      unit: "per fixture",
+      rows: [
+        ["Collect the result", 5, 0, "Captains send the snap or the link; nothing to decode"],
+        ["Type the scores into a sheet or league site", 10, 2, "AI reads the card; you only check flagged scores"],
+        ["Make a results graphic", 15, 1, "Result image generated from the card"],
+        ["Share to chat, website and socials", 5, 2, "One link and one image"],
+      ],
+      scale: { label: "A 6-team club, one fixture a week each, over a 30-week season", fixtures: 180 },
+    },
+    table: [
+      ["Time per fixture", "About 35 minutes", "About 5 minutes"],
+      ["Score typos", "Common, found later", "Hard-to-read scores flagged before you save"],
+      ["Results graphic", "Most weeks skipped", "Every fixture, in a tap"],
+      ["Sharing", "Screenshots and retyped messages", "One public link with every game"],
+      ["Records", "Scattered photos", "PDF with the original photo, CSV, History"],
+      ["Who can do it", "Whoever knows the spreadsheet", "Any captain with a phone"],
+    ],
+    pricing: "A 6-team season is about 180 scans: one Season pack (200 scans, £17.99) covers it, roughly 10p per fixture. Editing, images, links and downloads are always free; only AI reads use scans, and a read that fails isn't charged.",
+    tips: [
+      "Ask captains to snap the card before they leave the venue, then share the link in the club chat.",
+      "Post the result image the same evening; consistent posts help with members and sponsors.",
+      "Keep the PDFs for the end-of-season awards and any league disputes.",
+    ],
+  },
+  {
+    slug: "tournaments",
+    nav: "Tournaments",
+    title: "SnapScoreCard for tournament organisers",
+    metaTitle: "SnapScoreCard for tournaments: results captured as the cards come in",
+    description: "Tournament and event organisers: capture every match card as it is handed in, publish results the same day and post the final in seconds.",
+    eyebrow: "For tournament & event organisers",
+    h1: "Results captured as the cards come in, published before everyone has left",
+    lede: "A one-day event means dozens of handwritten match cards and group sheets, umpires' scribbles, and an evening of typing afterwards. With SnapScoreCard you snap each card as it reaches the desk, and the results are ready to share when the final ends.",
+    stat: { value: "~2.5 h", label: "saved after a 60-match event (estimate below)" },
+    pains: [
+      ["A pile of paper at the end of the day", "Group sheets and match cards stack up at the control desk; the real work starts when everyone else goes home."],
+      ["Handwriting and disputes", "Reading tired umpires' writing is slow, and a misread score can change who goes through."],
+      ["Results go out days later", "Players, clubs and the association wait for a spreadsheet or a website update."],
+    ],
+    gains: [
+      ["Snap at the desk", "Photograph each card or group sheet as it's handed in; about 10 seconds to read and a few to check. Multi-page sheets read as one card for one scan."],
+      ["Set up for tournaments", "Mark a card as Tournament / event results: no home–away team score, just each match with Player 1 / Player 2 (or pairs), rounds as labels. The AI usually spots it for you."],
+      ["Live results links", "Share a public link per group or round with players and spectators while the event is still running."],
+      ["Finals worth posting", "Instagram-ready images for the final and podium matches, with every game score."],
+    ],
+    compare: {
+      unit: "for a 60-match event",
+      rows: [
+        ["Read and type every card", 120, 30, "Snapped through the day at the desk, about 30 s each"],
+        ["Settle unreadable scores", 20, 5, "Unclear scores are flagged while players are still there"],
+        ["Results post and graphic", 30, 2, "Final's result image in a tap"],
+        ["Send results to players and the association", 20, 3, "Share links; PDF and CSV downloads"],
+      ],
+      scale: null,
+    },
+    table: [
+      ["After-event admin", "About 3 hours", "About 40 minutes, mostly during the day"],
+      ["When results are out", "Days later", "Same day, often live"],
+      ["Misread scores", "Found after players have gone", "Flagged at the desk"],
+      ["Format", "Typed spreadsheet", "Links, images, PDF with original photo, CSV"],
+      ["Archive", "Box of paper", "Every card and photo kept digitally"],
+    ],
+    pricing: "A 60-match event is about 60 scans if every match has its own card: one Club pack (60 scans, £6.99), about 12p a match. A group sheet with several matches counts as one scan, so most events need fewer.",
+    tips: [
+      "Put one phone at the control desk and snap cards as they are returned.",
+      "Use a separate public link per group so players can follow their own results.",
+      "SnapScoreCard records results; it does not make draws or brackets, so keep your usual draw tool for that.",
+    ],
+  },
+  {
+    slug: "captains",
+    nav: "Captains",
+    title: "SnapScoreCard for team captains",
+    metaTitle: "SnapScoreCard for team captains: the result sent before you've packed your bat",
+    description: "Team captains and players: snap the card after the match, send the result to the league secretary and the team chat, and post it, in about 2 minutes.",
+    eyebrow: "For team captains & players",
+    h1: "The result sent before you've packed your bag",
+    lede: "As captain you're the one who photographs the card, texts the secretary, updates the team chat and, if there's energy left, posts something. SnapScoreCard turns that into one snap and two taps.",
+    stat: { value: "~3 min", label: "from card to shared result, instead of ~20" },
+    pains: [
+      ["Three messages for one result", "League secretary, team chat, club page: each wants the result in a slightly different way."],
+      ["Retyping on a phone", "Typing a full scorecard into a message after a long night is where mistakes happen."],
+      ["Good wins go unseen", "Making a proper post takes too long, so the team's results never reach Instagram."],
+    ],
+    gains: [
+      ["Snap it at the table", "The AI reads every game; you confirm and fix anything flagged."],
+      ["Send one link", "Paste the public result link into WhatsApp or email: full scores, readable on any phone."],
+      ["Post a result image", "A clean, sport-specific result card sized for Instagram posts and stories, with an optional message."],
+      ["Free to start", "3 free scans on every device and 1 more when you create an account."],
+    ],
+    compare: {
+      unit: "per match",
+      rows: [
+        ["Photograph and send the card", 3, 1, "Snap and confirm"],
+        ["Type the result for the league and team chat", 7, 1, "Share one link"],
+        ["Make a post for socials", 10, 1, "Result image in a tap"],
+      ],
+      scale: { label: "A season of 15 home matches", fixtures: 15 },
+    },
+    table: [
+      ["Time per match", "About 20 minutes", "About 3 minutes"],
+      ["Messages to write", "Three, each retyped", "One link"],
+      ["Typos", "Easy to make on a phone", "Scores read from the card and flagged when unclear"],
+      ["Social post", "Rarely", "Every match"],
+    ],
+    pricing: "Most captains start free (3 scans + 1 for signing up). A season of home matches fits in a Starter pack: 20 scans for £2.99, about 15p a match.",
+    tips: [
+      "Lay the card flat in good light and fill the frame; it reads faster and needs fewer fixes.",
+      "Share the link in the team chat so everyone sees every game, not just the final score.",
+    ],
+  },
+];
+
+const head = ({ title, description, url }) => `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(description)}" />
+  <link rel="canonical" href="${url}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SnapScoreCard" />
+  <meta property="og:title" content="${esc(title)}" />
+  <meta property="og:description" content="${esc(description)}" />
+  <meta property="og:url" content="${url}" />
+  <meta name="theme-color" content="#0b1a2e" />
+  <script>try{var t=localStorage.getItem("rallysheet.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <!-- Umami: page views only; the hook drops custom events. -->
+  <script>function snapUmami(type, p) { return p && p.name ? false : p; }</script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="www.snapscorecard.xyz,snapscorecard.xyz" data-exclude-hash="true" data-before-send="snapUmami"></script>
+  <script defer src="https://kipergil.github.io/feedback/feedback.js?v=1" data-endpoint="https://directus-kips-u25134.vm.elestio.app" data-app="SnapScoreCard"></script>
+</head>`;
+
+const topbar = (active) => `<header class="topbar">
+    <a class="brand" href="/" aria-label="SnapScoreCard home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="currentColor"/><rect x="19" y="20" width="4" height="10" rx="2" transform="rotate(-45 21 25)" fill="currentColor"/><circle cx="26" cy="7" r="3.2" fill="var(--ball)"/></svg>
+      <span>SnapScore<b>Card</b></span>
+    </a>
+    <nav class="uc-topnav" aria-label="Who it's for">
+      ${PERSONAS.map((p) => `<a href="/for/${p.slug}.html"${p.slug === active ? ' aria-current="page"' : ""}>${p.nav}</a>`).join("")}
+      <a class="btn btn-small" href="/">Read a scorecard</a>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Theme"></button>
+    </nav>
+  </header>`;
+
+export const FOOTER_LINKS = PERSONAS.map((p) => `<a class="link" href="/for/${p.slug}.html">For ${p.nav.toLowerCase()}</a>`).join("\n        ");
+
+const footer = `<footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <span>SnapScore<b>Card</b></span>
+        <span class="muted">Scorecards for table tennis, padel &amp; pickleball.</span>
+      </div>
+      <nav class="sf-links" aria-label="Footer">
+        <a class="link" href="/">Read a scorecard</a>
+        <a class="link" href="/#/help">How to use</a>
+        ${FOOTER_LINKS}
+        <button class="link" type="button" data-feedback-open>Send feedback</button>
+        <a class="link" href="/terms.html">Terms &amp; refunds</a>
+      </nav>
+      <a class="btn btn-small kofi-btn" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+    </div>
+  </footer>
+  <script type="module">import { initThemeToggle } from "/js/theme.js"; initThemeToggle(document.getElementById("themeToggle"));</script>`;
+
+// Horizontal bar chart: old way vs SnapScoreCard, total minutes per unit.
+function chart(p) {
+  const old = p.compare.rows.reduce((t, r) => t + r[1], 0);
+  const snap = p.compare.rows.reduce((t, r) => t + r[2], 0);
+  const pct = (m) => Math.max(2, Math.round((m / old) * 100));
+  const scale = p.compare.scale
+    ? `<p class="uc-scale"><b>${esc(p.compare.scale.label)}:</b> about <b>${fmtMin(round5(old * p.compare.scale.fixtures))}</b> the old way vs <b>${fmtMin(round5(snap * p.compare.scale.fixtures))}</b> with SnapScoreCard: roughly <b>${fmtMin(round5((old - snap) * p.compare.scale.fixtures))}</b> back.</p>`
+    : "";
+  return `<section class="card uc-chart" aria-labelledby="t-${p.slug}">
+      <h2 id="t-${p.slug}">Time ${esc(p.compare.unit)}</h2>
+      <div class="uc-bars" role="img" aria-label="Old way ${fmtMin(old)}, SnapScoreCard ${fmtMin(snap)}">
+        <div class="uc-bar-row"><span class="uc-bar-lbl">Old way</span><span class="uc-bar old" style="--w:${pct(old)}%"></span><b>${fmtMin(old)}</b></div>
+        <div class="uc-bar-row"><span class="uc-bar-lbl">SnapScoreCard</span><span class="uc-bar new" style="--w:${pct(snap)}%"></span><b>${fmtMin(snap)}</b></div>
+      </div>
+      <div class="table-scroll"><table class="uc-steps">
+        <thead><tr><th>Step</th><th class="num">Old way</th><th class="num"><span class="uc-long">SnapScoreCard</span><span class="uc-short">Snap</span></th><th>How</th></tr></thead>
+        <tbody>${p.compare.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="num">${fmtMin(r[1])}</td><td class="num hi">${fmtMin(r[2])}</td><td class="muted">${esc(r[3])}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><th>Total</th><th class="num">${fmtMin(old)}</th><th class="num hi">${fmtMin(snap)}</th><th></th></tr></tfoot>
+      </table></div>
+      ${scale}
+      <p class="uc-note">Times are typical estimates for doing each step by hand; yours will vary with card size and how you share results.</p>
+    </section>`;
+}
+
+function personaPage(p) {
+  const url = `${ORIGIN}/for/${p.slug}.html`;
+  return `${head({ title: p.metaTitle, description: p.description, url })}
+<body class="uc-page">
+  ${topbar(p.slug)}
+  <main class="uc-main">
+    <section class="uc-hero">
+      <p class="eyebrow">${esc(p.eyebrow)}</p>
+      <h1>${esc(p.h1)}</h1>
+      <p class="lede">${esc(p.lede)}</p>
+      <div class="uc-cta"><a class="btn" href="/">Read a scorecard free</a><a class="btn btn-ghost" href="/#/help">See how it works</a></div>
+      <p class="uc-stat"><b>${esc(p.stat.value)}</b> <span>${esc(p.stat.label)}</span></p>
+    </section>
+
+    <section aria-labelledby="pain">
+      <h2 id="pain" class="uc-h2">The old way</h2>
+      <div class="uc-grid">${p.pains.map(([h, t]) => `<div class="card uc-item pain"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join("")}</div>
+    </section>
+
+    <section aria-labelledby="gain">
+      <h2 id="gain" class="uc-h2">With SnapScoreCard</h2>
+      <div class="uc-grid">${p.gains.map(([h, t]) => `<div class="card uc-item gain"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join("")}</div>
+    </section>
+
+    ${chart(p)}
+
+    <section class="card" aria-labelledby="cmp">
+      <h2 id="cmp">Side by side</h2>
+      <div class="table-scroll"><table class="uc-compare">
+        <thead><tr><th></th><th>Old way</th><th>SnapScoreCard</th></tr></thead>
+        <tbody>${p.table.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td class="hi">${esc(c)}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </section>
+
+    <section class="uc-two">
+      <div class="card"><h2>What it costs</h2><p>${esc(p.pricing)}</p></div>
+      <div class="card"><h2>Tips</h2><ul>${p.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+    </section>
+
+    <section class="uc-final card">
+      <h2>Try it on your next card</h2>
+      <p class="muted">No account needed for your first scans. Table tennis, padel and pickleball.</p>
+      <a class="btn" href="/">Read a scorecard free</a>
+    </section>
+    <p class="uc-more">Also for: ${PERSONAS.filter((x) => x !== p).map((x) => `<a href="/for/${x.slug}.html">${esc(x.title.replace("SnapScoreCard for ", ""))}</a>`).join(" · ")}</p>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+function hubPage() {
+  const url = `${ORIGIN}/for/`;
+  return `${head({ title: "Who SnapScoreCard is for: clubs, tournaments and captains", description: "How clubs, tournament organisers and team captains use SnapScoreCard to turn paper scorecards into results, images and links in minutes.", url })}
+<body class="uc-page">
+  ${topbar("")}
+  <main class="uc-main">
+    <section class="uc-hero">
+      <p class="eyebrow">Who it's for</p>
+      <h1>Paper scorecards to published results, in minutes</h1>
+      <p class="lede">Whoever ends up typing the results, SnapScoreCard does it for them: snap the card, check the scores, then post an image, share a link or download a PDF.</p>
+    </section>
+    <div class="uc-grid uc-hub">
+      ${PERSONAS.map((p) => `<a class="card uc-persona" href="/for/${p.slug}.html">
+        <p class="eyebrow">${esc(p.eyebrow)}</p>
+        <h2>${esc(p.h1)}</h2>
+        <p class="uc-stat"><b>${esc(p.stat.value)}</b> <span>${esc(p.stat.label)}</span></p>
+        <span class="link">Read more →</span>
+      </a>`).join("")}
+    </div>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+fs.mkdirSync(path.join(ROOT, "for"), { recursive: true });
+for (const p of PERSONAS) fs.writeFileSync(path.join(ROOT, "for", `${p.slug}.html`), personaPage(p));
+fs.writeFileSync(path.join(ROOT, "for", "index.html"), hubPage());
+
+const urls = ["/", "/for/", ...PERSONAS.map((p) => `/for/${p.slug}.html`), "/terms.html"];
+fs.writeFileSync(
+  path.join(ROOT, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}\n</urlset>\n`
+);
+fs.writeFileSync(path.join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+console.log("wrote", PERSONAS.length + 1, "pages, sitemap.xml, robots.txt");
