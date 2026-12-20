@@ -398,11 +398,6 @@ export function renderSocial(canvas, data, opts) {
   ctx.restore();
 
   const P = 84;
-  if (showLink && link) {
-    ctx.font = font(600, 22);
-    ctx.fillStyle = t.muted;
-    ctx.fillText(fitText(ctx, link.replace(/^https?:\/\/(www\.)?/, ""), W / 2 - P), P, 60);
-  }
   const story = size === "story";
   const square = size === "square";
   const single = isSingleMatch(data);
