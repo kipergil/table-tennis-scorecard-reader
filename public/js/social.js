@@ -659,19 +659,24 @@ export function renderSocial(canvas, data, opts) {
   ctx.font = font(500, 24);
   ctx.fillStyle = t.muted;
   ctx.fillText(fitText(ctx, footer || "", W - P * 2 - 260), P, fy);
-  // Brand with the web address underneath, right-aligned.
-  ctx.textAlign = "right";
-  ctx.font = font(800, 26);
-  ctx.fillStyle = t.text;
+  // Brand and web address in one: "SnapScoreCard" bold, ".xyz" muted, right-aligned.
+  ctx.textAlign = "left";
+  ctx.font = font(800, 28);
   const brand = "SnapScoreCard";
-  const by = fy - 30;
-  ctx.fillText(brand, W - P, by);
+  const bw = ctx.measureText(brand).width;
+  ctx.font = font(600, 28);
+  const tld = SITE_HOST.slice(SITE_HOST.indexOf("."));
+  const tw = ctx.measureText(tld).width;
+  const bx = W - P - bw - tw;
+  ctx.font = font(800, 28);
+  ctx.fillStyle = t.text;
+  ctx.fillText(brand, bx, fy);
+  ctx.font = font(600, 28);
+  ctx.fillStyle = t.muted;
+  ctx.fillText(tld, bx + bw, fy);
   ctx.fillStyle = t.accent;
   ctx.beginPath();
-  ctx.arc(W - P - ctx.measureText(brand).width - 18, by - 9, 8, 0, Math.PI * 2);
+  ctx.arc(bx - 18, fy - 10, 8, 0, Math.PI * 2);
   ctx.fill();
-  ctx.font = font(500, 22);
-  ctx.fillStyle = t.muted;
-  ctx.fillText(SITE_HOST, W - P, fy);
   ctx.textAlign = "left";
 }
