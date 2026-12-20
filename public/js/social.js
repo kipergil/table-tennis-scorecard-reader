@@ -558,15 +558,17 @@ export function renderSocial(canvas, data, opts) {
   }
 
   // Bottom area reserved for message, story photo and footer.
-  ctx.font = font(600, 34);
-  const msgLines = message ? wrap(ctx, message, W - P * 2 - 40, 3) : [];
-  const msgH = msgLines.length ? msgLines.length * 46 + 30 : 0;
-  // With a public link, a QR code sits in the bottom-right corner and the footer grows to fit it.
+  // With a public link, a QR code sits in the bottom-right corner; the message and hashtags
+  // stay to its left, so the match list only has to clear the top of the code.
   const linkOn = !!(showLink && link);
   const qrSize = square ? 132 : 165; // 4 or 5 px per module for a 29-module code plus quiet zone
-  const footerH = linkOn ? qrSize + 8 : 70;
+  const qrTop = H - P + 12 - qrSize;
+  ctx.font = font(600, 34);
+  const msgLines = message ? wrap(ctx, message, W - P * 2 - 40 - (linkOn ? qrSize + 24 : 0), 3) : [];
+  const msgH = msgLines.length ? msgLines.length * 46 + 30 : 0;
+  const footerH = 70;
   const storyPhotoH = hasPhoto && story ? 440 : 0;
-  const bottomLimit = H - P - footerH - msgH - storyPhotoH - (msgH ? 20 : 0);
+  const bottomLimit = Math.min(H - P - footerH - msgH - storyPhotoH - (msgH ? 20 : 0), linkOn ? qrTop - 20 : Infinity);
 
   // Match list (or game-by-game chips for a single match).
   if (single) {
