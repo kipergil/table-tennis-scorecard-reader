@@ -178,7 +178,7 @@ the sport and how confident Claude is about it, the pickleball game target, titl
 matches (players, every game's points, games won, winner), notes, and **`uncertain_fields`**. That last field lists values
 the model couldn't read clearly. The UI shows them in a "Double-check these" box, so nothing the model guessed reaches a PDF unnoticed.
 
-Model: `claude-opus-5-5` at `medium` effort, with server-side refusal fallback turned on. To use a different model, set `CLAUDE_MODEL`.
+Model: `claude-sonnet-5-5` at `low` effort, with server-side refusal fallback turned on. In a timing test on the sample cards and a tournament sheet it read every score correctly, like `claude-opus-5-5` at `medium`, about 40% faster on a full league sheet and at half the cost. Override with `CLAUDE_MODEL`, `CLAUDE_EFFORT` (`low` / `medium` / `high`) and `CLAUDE_SPEED=fast` (fast mode, where the model supports it, at a higher price).
 
 ## Deploying
 

@@ -6,6 +6,11 @@ export function normalize(raw = {}) {
   const str = (v) => (v === null || v === undefined ? "" : String(v));
   const matches = Array.isArray(raw.matches) ? raw.matches : [];
   return {
+    // League/team match (two sides with an overall score), tournament/event results
+    // (many matches, no two teams) or a single match. Older cards are inferred.
+    event_type: EVENT_TYPES.includes(raw.event_type)
+      ? raw.event_type
+      : matches.length === 1 && !raw.home_team && !raw.away_team ? "single" : "team",
     // Cards saved before multi-sport support were all table tennis.
     sport: SPORT_IDS.includes(raw.sport) ? raw.sport : "table_tennis",
     sport_confidence: raw.sport_confidence === "low" ? "low" : "high",
@@ -37,6 +42,8 @@ export function normalize(raw = {}) {
   };
 }
 
+export const EVENT_TYPES = ["team", "tournament", "single"];
+
 export function emptyMatch() {
   return { label: "", home_player: "", away_player: "", games: [], home_games_won: null, away_games_won: null, winner: null };
 }
@@ -57,7 +64,7 @@ export function recalc(d) {
     }
   }
   const decided = d.matches.filter((m) => m.winner);
-  if (decided.length && !isSingleMatch(d)) {
+  if (decided.length && hasTeams(d)) {
     d.home_score = decided.filter((m) => m.winner === "home").length;
     d.away_score = decided.filter((m) => m.winner === "away").length;
   }
@@ -65,10 +72,29 @@ export function recalc(d) {
 }
 
 export function isSingleMatch(d) {
+  if (d.event_type) return d.event_type === "single" && d.matches.length > 0;
   return d.matches.length === 1 && !d.home_team && !d.away_team;
 }
 
+/** Tournament/event results: matches between different players, no overall home–away score. */
+export function isTournament(d) {
+  return d.event_type === "tournament" || (d.event_type === "single" && !d.matches.length);
+}
+
+/** Two teams with an overall score (league fixture, team match). */
+export function hasTeams(d) {
+  return !isTournament(d) && !isSingleMatch(d);
+}
+
+/** Column names for the two sides of each match. */
+export function sideLabels(d) {
+  if (hasTeams(d)) return ["Home", "Away"];
+  return d.format === "doubles" ? ["Pair 1", "Pair 2"] : ["Player 1", "Player 2"];
+}
+
+/** The two sides and overall score, or null for tournament results (no two sides). */
 export function sides(d) {
+  if (isTournament(d)) return null;
   if (isSingleMatch(d)) {
     const m = d.matches[0];
     return {
@@ -89,6 +115,7 @@ export function sides(d) {
 export function displayTitle(d) {
   if (d.title) return d.title;
   const s = sides(d);
+  if (!s) return d.competition || "Tournament results";
   return `${s.home} vs ${s.away}`;
 }
 

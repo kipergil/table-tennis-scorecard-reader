@@ -1108,3 +1108,13 @@ a.btn { text-decoration: none; }
   .pdf-pages { grid-template-columns: repeat(3, 1fr); }
   .pdf-foot .btn { width: 100%; }
 }
+
+/* Tournament / single match: no home–away scoreline */
+.scoreline[hidden] { display: none; }
+
+/* Multi-page scorecards: page switcher under the photo */
+.ws-photo figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.page-nav { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+.page-nav[hidden] { display: none; }
+.page-nav .icon-btn { width: 30px; height: 30px; font-size: 18px; line-height: 1; border: 1px solid var(--line); border-radius: 999px; }
+.page-nav .icon-btn:disabled { opacity: .35; cursor: default; }

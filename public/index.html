@@ -194,7 +194,14 @@
         <aside class="ws-photo">
           <figure>
             <img id="wsImg" alt="Original scorecard photo" />
-            <figcaption><button class="link" data-action="zoom">View full size</button></figcaption>
+            <figcaption>
+              <span class="page-nav" id="pageNav" hidden>
+                <button class="icon-btn" type="button" data-page="-1" aria-label="Previous page">‹</button>
+                <span id="pageNum">Page 1 of 1</span>
+                <button class="icon-btn" type="button" data-page="1" aria-label="Next page">›</button>
+              </span>
+              <button class="link" data-action="zoom">View full size</button>
+            </figcaption>
           </figure>
           <div class="sport-check" id="sportCheck" hidden>
             <h4>Check the sport</h4>
@@ -230,6 +237,12 @@
                 <label class="f f-span3"><span>Title</span><input data-bind="title" /></label>
                 <label class="f f-wide"><span>Competition</span><input data-bind="competition" /></label>
                 <label class="f f-wide"><span>Venue</span><input data-bind="venue" /></label>
+                <label class="f f-half"><span>Type</span>
+                  <select data-bind="event_type">
+                    <option value="team">League / team match</option><option value="tournament">Tournament / event results</option>
+                    <option value="single">Single match</option>
+                  </select>
+                </label>
                 <label class="f f-half"><span>Format</span>
                   <select data-bind="format">
                     <option value="team">Team match</option><option value="singles">Singles</option>
@@ -244,7 +257,7 @@
                   </select>
                 </label>
               </div>
-              <div class="scoreline">
+              <div class="scoreline" id="scoreline">
                 <input class="team" data-bind="home_team" placeholder="Home team" aria-label="Home team" />
                 <input class="num" data-bind="home_score" inputmode="numeric" aria-label="Home score" />
                 <span class="dash">–</span>
@@ -374,7 +387,7 @@
                 <button class="exp" data-export="json"><b>JSON</b><span>Raw data</span></button>
               </div>
               <div class="row-gap export-foot">
-                <label class="check"><input type="checkbox" id="pdfPhoto" checked /> Attach photo to PDF</label>
+                <label class="check"><input type="checkbox" id="pdfPhoto" checked /> Attach original photo to PDF</label>
                 <button class="link" data-action="copyText">Copy as text</button>
               </div>
               <p class="flow-note muted">Want the picture instead? <button class="link" data-aim="social">Make a social image</button></p>
@@ -441,7 +454,7 @@
           <div>
             <h3>Take or upload the photo</h3>
             <p>On the home page, use <b>Take photo</b> on your phone, <b>Browse files</b> to pick a picture or PDF you already have, drag a file onto the card, or paste a picture with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
-            <p>For a PDF with several pages, tick the pages to read and choose <b>A scorecard on each page</b> (one scan per page) or <b>One scorecard over several pages</b> (one scan, up to 8 pages).</p>
+            <p>For a PDF with several pages, tick the pages to read and choose <b>One scorecard over several pages</b> (the default: one scan, up to 8 pages) or <b>A separate scorecard on each page</b> (one scan per page; the cards land in History). A multi-page scorecard keeps every page: use the ‹ › arrows under the photo to flip through them, and the PDF download attaches them all.</p>
             <div class="g-shots">
               <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/upload-light.webp" alt="The upload screen with sport pills, Browse files and Take photo buttons" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/upload-dark.webp" alt="The upload screen with sport pills, Browse files and Take photo buttons" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>Choose the sport, then take or pick a photo</figcaption></figure>
               <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/scanning-light.webp" alt="The reading screen: a scanning line over the scorecard photo and a status panel" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/scanning-dark.webp" alt="The reading screen: a scanning line over the scorecard photo and a status panel" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>The photo is scanned while AI reads it</figcaption></figure>
@@ -569,7 +582,8 @@
 
         <section class="card" id="g-faq">
           <h3>Questions</h3>
-          <details><summary>Can I upload a PDF?</summary><p>Yes. A one-page PDF is read like a photo. For a PDF with several pages you pick the pages, then choose whether each page is its own scorecard (one scan per page) or the pages make up one scorecard (one scan, up to 8 pages). The PDF is turned into page images in your browser; only the pages you pick are sent to be read.</p></details>
+          <details><summary>My scorecard is a tournament, not a home–away match</summary><p>Open <b>Match details</b> (the pencil by the title) and set <b>Type</b> to <b>Tournament / event results</b>. The home–away score is hidden everywhere (check screen, image, link and downloads) and the columns become Player 1 / Player 2. Use <b>Single match</b> for a card with just one match. The type is usually detected for you.</p></details>
+          <details><summary>Can I upload a PDF?</summary><p>Yes. A one-page PDF is read like a photo. For a PDF with several pages you pick the pages, then choose whether each page is its own scorecard (one scan per page) or the pages make up one scorecard (one scan, up to 8 pages). A multi-page card keeps all its pages; flip through them under the photo. The PDF is turned into page images in your browser; only the pages you pick are sent to be read.</p></details>
           <details><summary>Where are my scorecards stored?</summary><p>In this browser on this device (History). They aren't uploaded anywhere unless you create a public link. Clearing your browser data, or <b>Clear all</b> in History, removes them.</p></details>
           <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by SnapScoreCard. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
           <details><summary>It misread some numbers. What should I do?</summary><p>Correct them on the <b>Check scores</b> step, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
@@ -627,8 +641,8 @@
     <h3 id="pdfTitle">This PDF has several pages</h3>
     <p class="muted" id="pdfLede">Pick the pages to read.</p>
     <div class="pdf-mode" role="radiogroup" aria-label="How the pages fit together">
-      <label class="pdf-opt"><input type="radio" name="pdfMode" id="pdfModeEach" value="each" checked /><span><b>A scorecard on each page</b><small>Each page becomes its own scorecard. 1 scan per page.</small></span></label>
-      <label class="pdf-opt"><input type="radio" name="pdfMode" id="pdfModeOne" value="one" /><span><b>One scorecard over several pages</b><small>The pages are read together. 1 scan, up to 8 pages.</small></span></label>
+      <label class="pdf-opt"><input type="radio" name="pdfMode" id="pdfModeOne" value="one" checked /><span><b>One scorecard over several pages</b><small>The pages are read together into one card. 1 scan, up to 8 pages.</small></span></label>
+      <label class="pdf-opt"><input type="radio" name="pdfMode" id="pdfModeEach" value="each" /><span><b>A separate scorecard on each page</b><small>Each page becomes its own card in History. 1 scan per page.</small></span></label>
     </div>
     <div class="pdf-pages" id="pdfPages"></div>
     <div class="pdf-foot">
