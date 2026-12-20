@@ -468,58 +468,62 @@ export function renderSocial(canvas, data, opts) {
   y += tight ? 24 : square ? 34 : 50;
   if (photoBottom) y = Math.max(y, photoBottom + 24);
 
-  // Score block (shorter when there are many matches to list).
+  // Score block (shorter when there are many matches to list). Tournament results have
+  // no two sides, so they skip it and the match list gets the room.
   const dense = !single && data.matches.length > 6;
-  const blockH = square ? (dense ? 150 : 190) : dense && !story ? 180 : 230;
-  ctx.fillStyle = t.panel;
-  roundRect(ctx, P, y, W - P * 2, blockH, 28);
-  ctx.fill();
-  const hs = s.homeScore ?? "–", as = s.awayScore ?? "–";
-  const homeWins = s.homeScore !== null && s.awayScore !== null && s.homeScore > s.awayScore;
-  const awayWins = s.homeScore !== null && s.awayScore !== null && s.awayScore > s.homeScore;
-  const numSize = Math.round(blockH * 0.64);
-  const cy = y + blockH / 2;
-  ctx.textAlign = "center";
-  ctx.font = font(700, numSize, MONO);
-  ctx.fillStyle = homeWins ? t.accent : t.text;
-  ctx.fillText(String(hs), W / 2 - 110, cy + numSize * 0.36);
-  ctx.fillStyle = awayWins ? t.accent : t.text;
-  ctx.fillText(String(as), W / 2 + 110, cy + numSize * 0.36);
-  ctx.fillStyle = t.muted;
-  ctx.font = font(500, numSize * 0.6, MONO);
-  ctx.fillText("–", W / 2, cy + numSize * 0.22);
-  const nameW = W / 2 - 190 - P - 24;
-  // Shrink the side names together (down to 26px) until every line fits without an ellipsis.
-  let nameSize = square ? 34 : 40;
-  const partnerLines = (n) => String(n).split(/\s*\/\s*/).map((x, i, a) => (a.length === 2 && i === 0 ? `${x} /` : x));
-  const longest = [...partnerLines(s.home), ...partnerLines(s.away)];
-  while (nameSize > 26) {
-    ctx.font = font(800, nameSize);
-    if (longest.every((l) => ctx.measureText(l).width <= nameW || l.includes(" ") && !/\//.test(s.home + s.away))) break;
-    nameSize -= 2;
-  }
-  ctx.font = font(800, nameSize);
-  ctx.textAlign = "left";
-  ctx.fillStyle = homeWins ? t.text : t.muted;
-  const homeLines = sideLines(ctx, s.home, nameW);
-  homeLines.forEach((l, i) => ctx.fillText(l, P + 34, cy + (i - (homeLines.length - 1) / 2) * nameSize * 1.1 + nameSize * 0.35));
-  ctx.textAlign = "right";
-  ctx.fillStyle = awayWins ? t.text : t.muted;
-  const awayLines = sideLines(ctx, s.away, nameW);
-  awayLines.forEach((l, i) => ctx.fillText(l, W - P - 34, cy + (i - (awayLines.length - 1) / 2) * nameSize * 1.1 + nameSize * 0.35));
-  ctx.textAlign = "left";
-  if (homeWins || awayWins) {
-    ctx.fillStyle = t.accent;
-    ctx.font = font(800, 20);
-    const label = "WIN";
-    const lw = ctx.measureText(label).width + 28;
-    const lx = homeWins ? P + 34 : W - P - 34 - lw;
-    roundRect(ctx, lx, y + 22, lw, 34, 17);
+  if (s) {
+    // Score block (shorter when there are many matches to list).
+    const blockH = square ? (dense ? 150 : 190) : dense && !story ? 180 : 230;
+    ctx.fillStyle = t.panel;
+    roundRect(ctx, P, y, W - P * 2, blockH, 28);
     ctx.fill();
-    ctx.fillStyle = t.onAccent;
-    ctx.fillText(label, lx + 14, y + 46);
+    const hs = s.homeScore ?? "–", as = s.awayScore ?? "–";
+    const homeWins = s.homeScore !== null && s.awayScore !== null && s.homeScore > s.awayScore;
+    const awayWins = s.homeScore !== null && s.awayScore !== null && s.awayScore > s.homeScore;
+    const numSize = Math.round(blockH * 0.64);
+    const cy = y + blockH / 2;
+    ctx.textAlign = "center";
+    ctx.font = font(700, numSize, MONO);
+    ctx.fillStyle = homeWins ? t.accent : t.text;
+    ctx.fillText(String(hs), W / 2 - 110, cy + numSize * 0.36);
+    ctx.fillStyle = awayWins ? t.accent : t.text;
+    ctx.fillText(String(as), W / 2 + 110, cy + numSize * 0.36);
+    ctx.fillStyle = t.muted;
+    ctx.font = font(500, numSize * 0.6, MONO);
+    ctx.fillText("–", W / 2, cy + numSize * 0.22);
+    const nameW = W / 2 - 190 - P - 24;
+    // Shrink the side names together (down to 26px) until every line fits without an ellipsis.
+    let nameSize = square ? 34 : 40;
+    const partnerLines = (n) => String(n).split(/\s*\/\s*/).map((x, i, a) => (a.length === 2 && i === 0 ? `${x} /` : x));
+    const longest = [...partnerLines(s.home), ...partnerLines(s.away)];
+    while (nameSize > 26) {
+      ctx.font = font(800, nameSize);
+      if (longest.every((l) => ctx.measureText(l).width <= nameW || l.includes(" ") && !/\//.test(s.home + s.away))) break;
+      nameSize -= 2;
+    }
+    ctx.font = font(800, nameSize);
+    ctx.textAlign = "left";
+    ctx.fillStyle = homeWins ? t.text : t.muted;
+    const homeLines = sideLines(ctx, s.home, nameW);
+    homeLines.forEach((l, i) => ctx.fillText(l, P + 34, cy + (i - (homeLines.length - 1) / 2) * nameSize * 1.1 + nameSize * 0.35));
+    ctx.textAlign = "right";
+    ctx.fillStyle = awayWins ? t.text : t.muted;
+    const awayLines = sideLines(ctx, s.away, nameW);
+    awayLines.forEach((l, i) => ctx.fillText(l, W - P - 34, cy + (i - (awayLines.length - 1) / 2) * nameSize * 1.1 + nameSize * 0.35));
+    ctx.textAlign = "left";
+    if (homeWins || awayWins) {
+      ctx.fillStyle = t.accent;
+      ctx.font = font(800, 20);
+      const label = "WIN";
+      const lw = ctx.measureText(label).width + 28;
+      const lx = homeWins ? P + 34 : W - P - 34 - lw;
+      roundRect(ctx, lx, y + 22, lw, 34, 17);
+      ctx.fill();
+      ctx.fillStyle = t.onAccent;
+      ctx.fillText(label, lx + 14, y + 46);
+    }
+    y += blockH + (dense ? 24 : 34);
   }
-  y += blockH + (dense ? 24 : 34);
 
   // Bottom area reserved for message, story photo and footer.
   ctx.font = font(600, 34);

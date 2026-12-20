@@ -1,5 +1,5 @@
 // Document exports: plain text, Markdown, CSV, JSON, Word (.doc) and PDF.
-import { displayTitle, gameString as rawGameString, metaLine, resultString, sides, slug } from "./model.js";
+import { displayTitle, gameString as rawGameString, metaLine, resultString, sideLabels, sides, slug } from "./model.js";
 import { formatUnit, sportOf } from "./sports.js";
 
 // Game/set scores formatted for the card's sport (padel tiebreaks as 7-6(5)).
@@ -21,7 +21,8 @@ export function toText(d) {
   const lines = [displayTitle(d).toUpperCase()];
   const meta = [sportOf(d).label, metaLine(d)].filter(Boolean).join(" · ");
   if (meta) lines.push(meta);
-  lines.push("", `${s.home}  ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"}  ${s.away}`, "");
+  lines.push("");
+  if (s) lines.push(`${s.home}  ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"}  ${s.away}`, "");
   d.matches.forEach((m, i) => {
     const label = m.label || `Match ${i + 1}`;
     lines.push(`${label}: ${m.home_player || "?"} v ${m.away_player || "?"}   ${resultString(m)}`.trimEnd());
@@ -39,8 +40,10 @@ export function toMarkdown(d) {
   const out = [`# ${mdCell(displayTitle(d))}`];
   const meta = [sportOf(d).label, metaLine(d)].filter(Boolean).join(" · ");
   if (meta) out.push(`_${meta}_`);
-  out.push("", `**${mdCell(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"} ${mdCell(s.away)}**`, "");
-  out.push(`| # | Home | Away | ${sportOf(d).units} | Result | Winner |`, "|---|---|---|---|---|---|");
+  out.push("");
+  if (s) out.push(`**${mdCell(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"} ${mdCell(s.away)}**`, "");
+  const [a, b] = sideLabels(d);
+  out.push(`| # | ${a} | ${b} | ${sportOf(d).units} | Result | Winner |`, "|---|---|---|---|---|---|");
   d.matches.forEach((m, i) => {
     out.push(`| ${mdCell(m.label || i + 1)} | ${mdCell(m.home_player)} | ${mdCell(m.away_player)} | ${scoresOf(d, m)} | ${resultString(m)} | ${mdCell(winnerName(m))} |`);
   });
@@ -56,12 +59,13 @@ const csvCell = (v) => {
 export function toCsv(d) {
   const sp = sportOf(d);
   const maxGames = Math.max(0, ...d.matches.map((m) => m.games.length));
-  const head = ["Match", "Home player", "Away player"];
+  const [a, b] = sideLabels(d);
+  const head = ["Match", a, b];
   for (let i = 1; i <= maxGames; i++) {
-    head.push(`${sp.abbr}${i} home`, `${sp.abbr}${i} away`);
+    head.push(`${sp.abbr}${i} ${a.toLowerCase()}`, `${sp.abbr}${i} ${b.toLowerCase()}`);
     if (sp.id === "padel") head.push(`${sp.abbr}${i} tiebreak`);
   }
-  head.push(`Home ${sp.units.toLowerCase()}`, `Away ${sp.units.toLowerCase()}`, "Winner");
+  head.push(`${a} ${sp.units.toLowerCase()}`, `${b} ${sp.units.toLowerCase()}`, "Winner");
   const rows = [head];
   d.matches.forEach((m, i) => {
     const r = [m.label || i + 1, m.home_player, m.away_player];
@@ -86,12 +90,12 @@ export function toDocHtml(d) {
 <style>body{font-family:Calibri,Arial,sans-serif;color:#111}h1{font-size:22pt;margin:0}p.meta{color:#555;margin:4pt 0 12pt}p.score{font-size:16pt;font-weight:bold}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5pt 7pt;font-size:10.5pt}th{background:#0b1a2e;color:#fff;text-align:left}td.c{text-align:center}td.w{font-weight:bold}</style></head>
 <body><h1>${esc(displayTitle(d))}</h1><p class="meta">${esc([sportOf(d).label, metaLine(d)].filter(Boolean).join(" · "))}</p>
-<p class="score">${esc(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"} ${esc(s.away)}</p>
-<table><tr><th>#</th><th>Home</th><th>Away</th><th>${sportOf(d).units}</th><th>Result</th></tr>${rows}</table>
+${s ? `<p class="score">${esc(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?? "-"} ${esc(s.away)}</p>` : ""}
+<table><tr><th>#</th><th>${sideLabels(d)[0]}</th><th>${sideLabels(d)[1]}</th><th>${sportOf(d).units}</th><th>Result</th></tr>${rows}</table>
 ${d.notes ? `<p><b>Notes:</b> ${esc(d.notes)}</p>` : ""}</body></html>`;
 }
 
-export async function toPdf(d, photoDataUrl) {
+export async function toPdf(d, photos) {
   const jsPDF = window.jspdf?.jsPDF;
   if (!jsPDF) throw new Error("PDF library failed to load. Check your connection and retry.");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -112,17 +116,19 @@ export async function toPdf(d, photoDataUrl) {
   doc.setTextColor(180, 196, 220);
   doc.text([sportOf(d).label, metaLine(d)].filter(Boolean).join("  ·  "), M, 96);
 
-  doc.setTextColor(20, 20, 20);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(15);
-  doc.text(s.home, M, 156);
-  doc.text(s.away, W - M, 156, { align: "right" });
-  doc.setFontSize(30);
-  doc.setTextColor(255, 122, 26);
-  doc.text(`${s.homeScore ?? "-"}  –  ${s.awayScore ?? "-"}`, W / 2, 160, { align: "center" });
+  if (s) {
+    doc.setTextColor(20, 20, 20);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(15);
+    doc.text(s.home, M, 156);
+    doc.text(s.away, W - M, 156, { align: "right" });
+    doc.setFontSize(30);
+    doc.setTextColor(255, 122, 26);
+    doc.text(`${s.homeScore ?? "-"}  –  ${s.awayScore ?? "-"}`, W / 2, 160, { align: "center" });
+  }
 
   const maxGames = Math.max(0, ...d.matches.map((m) => m.games.length));
-  const head = ["#", "Home", "Away"];
+  const head = ["#", ...sideLabels(d)];
   for (let i = 1; i <= maxGames; i++) head.push(`${sportOf(d).abbr}${i}`);
   head.push("Result");
   const body = d.matches.map((m, i) => {
@@ -135,7 +141,7 @@ export async function toPdf(d, photoDataUrl) {
     return r;
   });
   doc.autoTable({
-    startY: 184,
+    startY: s ? 184 : 142,
     head: [head],
     body,
     margin: { left: M, right: M },
@@ -164,15 +170,17 @@ export async function toPdf(d, photoDataUrl) {
   doc.setTextColor(150, 150, 150);
   doc.text("Generated with SnapScoreCard", M, doc.internal.pageSize.getHeight() - 24);
 
-  if (photoDataUrl) {
-    const img = await loadImage(photoDataUrl);
+  // The original photo, or every page of a multi-page scorecard, one per PDF page.
+  const list = !photos ? [] : Array.isArray(photos) ? photos : [photos];
+  for (const [i, src] of list.entries()) {
+    const img = await loadImage(src);
     doc.addPage();
     const H = doc.internal.pageSize.getHeight();
     const scale = Math.min((W - M * 2) / img.width, (H - M * 2 - 20) / img.height);
     doc.setFontSize(10);
     doc.setTextColor(100, 100, 100);
-    doc.text("Original scorecard", M, M);
-    doc.addImage(photoDataUrl, "JPEG", M, M + 12, img.width * scale, img.height * scale);
+    doc.text(list.length > 1 ? `Original scorecard · page ${i + 1} of ${list.length}` : "Original scorecard", M, M);
+    doc.addImage(src, "JPEG", M, M + 12, img.width * scale, img.height * scale);
   }
   doc.save(`${slug(d)}.pdf`);
 }

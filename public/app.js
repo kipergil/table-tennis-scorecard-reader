@@ -1,4 +1,4 @@
-import { normalize, recalc, emptyMatch, displayTitle, metaLine, sides, slug } from "./js/model.js";
+import { normalize, recalc, emptyMatch, displayTitle, metaLine, sides, sideLabels, slug } from "./js/model.js";
 import { exportAs, toPdf, toText, download, loadImage } from "./js/exporters.js";
 import { renderSocial, ensureFonts, THEMES } from "./js/social.js";
 import { SAMPLES, drawSamplePhoto } from "./js/sample.js";
@@ -228,7 +228,7 @@ async function readImage(input) {
   try {
     const data = await callExtract(pages);
     setPending(null);
-    await createCard(pages[0], data);
+    await createCard(pages[0], data, pages);
   } catch (err) {
     if (err.status === 402 || err.status === 401) return holdForPayment(err, input);
     show("Upload");
@@ -262,12 +262,18 @@ async function readEachPage(doc, pageNumbers) {
     show("Upload");
     return toast(stopped ? friendly(stopped.err) : "Couldn't read any of those pages. Try a clearer PDF or a photo.", true);
   }
-  state.freshId = cards[0].id;
-  await openCard(cards[0], "check");
-  const rest = cards.length > 1 ? " This is the first; the others are in History." : "";
+  let rest = "";
+  if (cards.length > 1) {
+    // Several cards: show them all in History rather than opening just the first.
+    location.hash = "#/history";
+    rest = " They're all in History.";
+  } else {
+    state.freshId = cards[0].id;
+    await openCard(cards[0], "check");
+  }
   if (stopped?.image) toast(`Read ${plural(cards.length, "scorecard")}, then ran out of scans.${rest}`, true);
   else if (failed.length) toast(`Read ${plural(cards.length, "scorecard")}. Couldn't read page ${failed.join(", ")}.${rest}`, true);
-  else if (rest) toast(`Read ${plural(cards.length, "scorecard")}.${rest}`);
+  else if (rest) toast(`Read ${plural(cards.length, "scorecard")}.${rest} Tap one to check it.`);
 }
 
 /* ---------------- PDF upload ---------------- */
@@ -300,7 +306,8 @@ async function openPdfPicker(doc) {
   pdfPick.selected = new Set(Array.from({ length: shown }, (_, i) => i + 1));
   $("#pdfTitle").textContent = `This PDF has ${doc.pages} pages`;
   $("#pdfLede").textContent = doc.pages > shown ? `Showing the first ${shown} pages. Pick the ones to read.` : "Pick the pages to read.";
-  $("#pdfModeEach").checked = true;
+  // Default: the pages make up one scorecard (most multi-page PDFs are one long sheet).
+  (doc.pages <= MAX_PAGES ? $("#pdfModeOne") : $("#pdfModeEach")).checked = true;
   const grid = $("#pdfPages");
   grid.innerHTML = Array.from({ length: shown }, (_, i) => `
     <label class="pdf-page">
@@ -380,13 +387,14 @@ $("#pdfGo").addEventListener("click", async () => {
 });
 
 /** Saves a freshly read scorecard without opening it. */
-async function saveNewCard(image, data) {
+async function saveNewCard(image, data, pages) {
   const img = await loadImage(image);
   const card = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     created: Date.now(),
     updated: Date.now(),
     image,
+    ...(pages?.length > 1 ? { pages } : {}), // every page of a multi-page scorecard
     thumb: imageToJpeg(img, 480, 0.75),
     data,
     social: defaultSocial(data.sport),
@@ -417,8 +425,8 @@ function startBeam() {
   return () => cancelAnimationFrame(raf);
 }
 
-async function createCard(image, data) {
-  const card = await saveNewCard(image, data);
+async function createCard(image, data, pages) {
+  const card = await saveNewCard(image, data, pages);
   state.freshId = card.id; // just read in this session: Cancel may offer to discard it
   await openCard(card, "check"); // a fresh read always starts by checking the scores
 }
@@ -432,8 +440,7 @@ async function openCard(card, step = "choose") {
   card.data = normalize(card.data); // fills in fields added later (e.g. sport) for older saved cards
   card.social = { ...defaultSocial(card.data.sport), ...card.social };
   state.photoImg = await loadImage(card.image);
-  $("#wsImg").src = card.image;
-  $("#zoomImg").src = card.image;
+  showPage(0);
   renderEditor();
   syncSocialControls();
   renderShareState();
@@ -535,6 +542,26 @@ function timeAgo(ts) {
 
 /* ---------------- editor ---------------- */
 
+// Multi-page scorecards: page through the original pages in the photo panel and zoom view.
+function cardPages(card = state.card) {
+  return card?.pages?.length > 1 ? card.pages : [card.image];
+}
+
+function showPage(i) {
+  const pages = cardPages();
+  state.page = Math.max(0, Math.min(pages.length - 1, i));
+  $("#wsImg").src = pages[state.page];
+  $("#zoomImg").src = pages[state.page];
+  $("#pageNav").hidden = pages.length < 2;
+  $("#pageNum").textContent = `Page ${state.page + 1} of ${pages.length}`;
+  $$("#pageNav [data-page]").forEach((b) => (b.disabled = state.page + +b.dataset.page < 0 || state.page + +b.dataset.page >= pages.length));
+}
+
+$("#pageNav").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-page]");
+  if (b) showPage(state.page + +b.dataset.page);
+});
+
 function renderHeader() {
   const d = state.card.data;
   $("#wsTitle").textContent = displayTitle(d);
@@ -548,6 +575,8 @@ function renderEditor() {
     el.value = v === null || v === undefined ? "" : v;
   });
   $("#fPointsTo").hidden = d.sport !== "pickleball";
+  // Home–away scoreline only for team matches; tournaments and single matches have no two teams.
+  $("#scoreline").hidden = d.event_type !== "team";
   renderMatches();
   renderHeader();
   renderFlags();
@@ -596,7 +625,8 @@ function renderMatches() {
   const problems = new Map(scorecardProblems(d).map((p) => [`${p.match}:${p.unit}`, p.text]));
   const table = $("#matchTable");
   table.classList.toggle("is-padel", padel);
-  const head = `<thead><tr><th>Match</th><th>Home</th><th>Away</th>${Array.from({ length: cols }, (_, i) => `<th class="pts">${sport.abbr}${i + 1}</th>`).join("")}<th>${sport.units}</th><th></th></tr></thead>`;
+  const [sideA, sideB] = sideLabels(d);
+  const head = `<thead><tr><th>Match</th><th>${sideA}</th><th>${sideB}</th>${Array.from({ length: cols }, (_, i) => `<th class="pts">${sport.abbr}${i + 1}</th>`).join("")}<th>${sport.units}</th><th></th></tr></thead>`;
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const rows = d.matches
     .map((m, i) => {
@@ -613,8 +643,8 @@ function renderMatches() {
       const res = m.home_games_won !== null || m.away_games_won !== null ? `${m.home_games_won ?? "?"}–${m.away_games_won ?? "?"}` : "–";
       return `<tr class="${m.winner ? `win-${m.winner}` : ""}">
         <td class="lbl"><input data-m="${i}" data-k="label" value="${esc(m.label)}" placeholder="${i + 1}" aria-label="Match label"></td>
-        <td class="home-name"><input data-m="${i}" data-k="home_player" value="${esc(m.home_player)}" aria-label="Home player"></td>
-        <td class="away-name"><input data-m="${i}" data-k="away_player" value="${esc(m.away_player)}" aria-label="Away player"></td>
+        <td class="home-name"><input data-m="${i}" data-k="home_player" value="${esc(m.home_player)}" aria-label="${sideA} player"></td>
+        <td class="away-name"><input data-m="${i}" data-k="away_player" value="${esc(m.away_player)}" aria-label="${sideB} player"></td>
         ${games}
         <td class="res" data-label="${sport.units}">${res}</td>
         <td><button class="icon-btn" data-del="${i}" title="Remove match" aria-label="Remove match">×</button></td>
@@ -630,6 +660,14 @@ function onEditorInput(e) {
   if (el.dataset.bind) {
     const k = el.dataset.bind;
     if (k === "sport") return setSport(el.value);
+    if (k === "event_type") {
+      d.event_type = el.value;
+      if (el.value === "team") recalc(d); // fill the overall score from the matches
+      renderEditor();
+      persist();
+      if (state.step === "social") drawSocial();
+      return;
+    }
     if (k === "points_to") {
       d.points_to = +el.value || 0;
       renderMatches();
@@ -904,7 +942,7 @@ async function renderHistory() {
     tile.tabIndex = 0;
     tile.innerHTML = `<img alt="" loading="lazy"><span class="score"></span><span class="sport-badge"></span>${c.share ? '<span class="shared-badge">Public link</span>' : ""}<button class="icon-btn del" title="Delete" aria-label="Delete">×</button><div class="meta"><b></b><span></span></div>`;
     $("img", tile).src = c.thumb;
-    $(".score", tile).textContent = `${s.homeScore ?? "–"}–${s.awayScore ?? "–"}`;
+    $(".score", tile).textContent = s ? `${s.homeScore ?? "–"}–${s.awayScore ?? "–"}` : plural(d.matches.length, "match", "matches");
     $("b", tile).textContent = displayTitle(d);
     $(".sport-badge", tile).textContent = sportOf(d).label;
     $(".meta span", tile).textContent = metaLine(d) || new Date(c.created).toLocaleDateString();
@@ -1224,7 +1262,7 @@ document.addEventListener("click", async (e) => {
   const exp = e.target.closest("[data-export]");
   if (exp && state.card) {
     try {
-      if (exp.dataset.export === "pdf") await toPdf(state.card.data, $("#pdfPhoto").checked ? state.card.image : null);
+      if (exp.dataset.export === "pdf") await toPdf(state.card.data, $("#pdfPhoto").checked ? cardPages() : null);
       else exportAs(exp.dataset.export, state.card.data);
       markDone("download", `${exp.querySelector("b").textContent} downloaded`);
       track("export", { sport: state.card.data.sport, detail: exp.dataset.export });
