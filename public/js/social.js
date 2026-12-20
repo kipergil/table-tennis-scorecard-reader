@@ -2,6 +2,7 @@
 import { displayTitle, gameString, isSingleMatch, metaLine, resultString, sides } from "./model.js";
 import { formatUnit, sportOf } from "./sports.js";
 import { drawSportIcon } from "./icons.js";
+import qrcode from "./vendor/qrcode.js";
 
 const SITE_HOST = "snapscorecard.xyz";
 
@@ -211,6 +212,30 @@ function drawBackground(ctx, W, H, t, court) {
   ctx.fillRect(0, 0, W, H);
 }
 
+// QR code on a white tile (dark on light scans best whatever the theme).
+function drawQr(ctx, text, x, y, size) {
+  let qr;
+  try {
+    qr = qrcode(0, "L"); // low error correction = fewer, bigger modules; fine on a screen
+    qr.addData(text);
+    qr.make();
+  } catch {
+    return;
+  }
+  const n = qr.getModuleCount();
+  // Whole-pixel modules with a 2-module quiet zone, centred on the tile.
+  const cell = Math.floor(size / (n + 4));
+  const pad = Math.floor((size - cell * n) / 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(x, y, size, size, 12);
+  ctx.fill();
+  ctx.fillStyle = "#0b1a2e";
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++)
+      if (qr.isDark(r, c)) ctx.fillRect(x + pad + c * cell, y + pad + r * cell, cell, cell);
+}
+
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -353,7 +378,7 @@ function drawScoreGrid(ctx, data, sport, t, x, y, w, avail) {
 }
 
 export function renderSocial(canvas, data, opts) {
-  const { size = "post", theme = "midnight", title, message, footer, showPhoto = true, showGames = true, photo } = opts;
+  const { size = "post", theme = "midnight", title, message, footer, showPhoto = true, showGames = true, showLink = true, link, photo } = opts;
   const { w: W, h: H } = SIZES[size];
   const t = THEMES[theme] || THEMES.midnight;
   canvas.width = W;
@@ -373,6 +398,11 @@ export function renderSocial(canvas, data, opts) {
   ctx.restore();
 
   const P = 84;
+  if (showLink && link) {
+    ctx.font = font(600, 22);
+    ctx.fillStyle = t.muted;
+    ctx.fillText(fitText(ctx, link.replace(/^https?:\/\/(www\.)?/, ""), W / 2 - P), P, 60);
+  }
   const story = size === "story";
   const square = size === "square";
   const single = isSingleMatch(data);
@@ -531,7 +561,10 @@ export function renderSocial(canvas, data, opts) {
   ctx.font = font(600, 34);
   const msgLines = message ? wrap(ctx, message, W - P * 2 - 40, 3) : [];
   const msgH = msgLines.length ? msgLines.length * 46 + 30 : 0;
-  const footerH = 70;
+  // With a public link, a QR code sits in the bottom-right corner and the footer grows to fit it.
+  const linkOn = !!(showLink && link);
+  const qrSize = square ? 132 : 165; // 4 or 5 px per module for a 29-module code plus quiet zone
+  const footerH = linkOn ? qrSize + 8 : 70;
   const storyPhotoH = hasPhoto && story ? 440 : 0;
   const bottomLimit = H - P - footerH - msgH - storyPhotoH - (msgH ? 20 : 0);
 
@@ -656,9 +689,20 @@ export function renderSocial(canvas, data, opts) {
 
   // Footer.
   const fy = H - P + 6;
+  let brandRight = W - P;
+  if (linkOn) {
+    const qx = W - P - qrSize, qy = fy + 6 - qrSize;
+    drawQr(ctx, link, qx, qy, qrSize);
+    brandRight = qx - 24;
+    ctx.textAlign = "right";
+    ctx.font = font(500, 22);
+    ctx.fillStyle = t.muted;
+    ctx.fillText("Scan for the full results", brandRight, fy - 40);
+    ctx.textAlign = "left";
+  }
   ctx.font = font(500, 24);
   ctx.fillStyle = t.muted;
-  ctx.fillText(fitText(ctx, footer || "", W - P * 2 - 260), P, fy);
+  ctx.fillText(fitText(ctx, footer || "", brandRight - P - 290), P, fy);
   // Brand and web address in one: "SnapScoreCard" bold, ".xyz" muted, right-aligned.
   ctx.textAlign = "left";
   ctx.font = font(800, 28);
@@ -667,7 +711,7 @@ export function renderSocial(canvas, data, opts) {
   ctx.font = font(600, 28);
   const tld = SITE_HOST.slice(SITE_HOST.indexOf("."));
   const tw = ctx.measureText(tld).width;
-  const bx = W - P - bw - tw;
+  const bx = brandRight - bw - tw;
   ctx.font = font(800, 28);
   ctx.fillStyle = t.text;
   ctx.fillText(brand, bx, fy);

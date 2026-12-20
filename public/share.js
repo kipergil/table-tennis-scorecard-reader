@@ -46,7 +46,7 @@ function photoDataUrl() {
 async function draw() {
   await ensureFonts();
   const canvas = $("#socialCanvas");
-  renderSocial(canvas, share.data, { ...social, photo });
+  renderSocial(canvas, share.data, { ...social, link: location.origin + location.pathname, photo });
   canvas.hidden = false;
   $("#ogFallback").hidden = true;
   $$(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === social.size));
