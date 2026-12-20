@@ -32,10 +32,41 @@ function writeDevice(token) {
 }
 let memoryDevice = readDevice();
 
+/* ---------------- first-touch campaign + product events ---------------- */
+
+// First-touch campaign label (?utm_source=instagram), kept so a later sign-up can be credited to it.
+const UTM_KEY = "snapscorecard.utm";
+let utmSource = "";
+try {
+  const fromUrl = new URLSearchParams(location.search).get("utm_source");
+  utmSource = localStorage.getItem(UTM_KEY) || "";
+  if (!utmSource && fromUrl && /^[\w.\-+]{1,64}$/.test(fromUrl)) {
+    utmSource = fromUrl.toLowerCase();
+    localStorage.setItem(UTM_KEY, utmSource);
+  }
+} catch { /* storage blocked */ }
+
+/**
+ * Logs a product event (fixed labels only: never names, scores or photos). Fire-and-forget.
+ * `sport` is a sport id, `detail` a short label such as an export format or pack code.
+ */
+export function track(type, { sport, detail } = {}) {
+  if (!account.billing) return;
+  authHeaders()
+    .then((h) => fetch("api/events", {
+      method: "POST",
+      keepalive: true,
+      headers: { "content-type": "application/json", ...h },
+      body: JSON.stringify({ events: [{ type, sport, detail }] }),
+    }))
+    .catch(() => {});
+}
+
 /** Headers that identify this browser (and the signed-in user) to the API. */
 export async function authHeaders() {
   const h = {};
   if (memoryDevice) h["x-device"] = memoryDevice;
+  if (utmSource) h["x-utm-source"] = utmSource;
   const session = account.clerk?.session;
   if (session) {
     try {
@@ -109,6 +140,7 @@ function loadClerk(pk) {
 }
 
 export async function signIn(mode = "in") {
+  track(mode === "up" ? "signup_prompt" : "signin_prompt");
   const clerk = account.clerk || (await loadClerk((await refreshAccount())?.clerk_publishable_key || ""));
   if (mode === "up") clerk.openSignUp({});
   else clerk.openSignIn({});
@@ -125,6 +157,7 @@ export async function signOut() {
 /* ---------------- checkout ---------------- */
 
 export async function startCheckout(code) {
+  track("checkout_start", { detail: code });
   const res = await fetch("api/checkout", {
     method: "POST",
     headers: { "content-type": "application/json", ...(await authHeaders()) },
