@@ -564,11 +564,13 @@ export function renderSocial(canvas, data, opts) {
   const qrSize = square ? 132 : 165; // 4 or 5 px per module for a 29-module code plus quiet zone
   const qrTop = H - P + 12 - qrSize;
   ctx.font = font(600, 34);
-  const msgLines = message ? wrap(ctx, message, W - P * 2 - 40 - (linkOn ? qrSize + 24 : 0), 3) : [];
+  const msgLines = message ? wrap(ctx, message, W - P * 2 - 40, 3) : [];
   const msgH = msgLines.length ? msgLines.length * 46 + 30 : 0;
   const footerH = 70;
   const storyPhotoH = hasPhoto && story ? 440 : 0;
-  const bottomLimit = Math.min(H - P - footerH - msgH - storyPhotoH - (msgH ? 20 : 0), linkOn ? qrTop - 20 : Infinity);
+  // The footer row (hashtags · QR · site) is taller with a QR code; the message sits above it.
+  const msgBottom = linkOn ? qrTop - 18 : H - P - footerH;
+  const bottomLimit = msgBottom - msgH - storyPhotoH - (msgH ? 20 : 0);
 
   // Match list (or game-by-game chips for a single match).
   if (single) {
@@ -674,13 +676,13 @@ export function renderSocial(canvas, data, opts) {
   // Story: large photo between results and message.
   if (hasPhoto && story) {
     const ph = 400, pw = ph / 1.18;
-    const top = Math.max(y + 10, H - P - footerH - msgH - (msgH ? 20 : 0) - ph - 20);
+    const top = Math.max(y + 10, msgBottom - msgH - (msgH ? 20 : 0) - ph - 20);
     drawPolaroid(ctx, photo, W / 2, top + ph / 2, pw, ph, -0.04);
   }
 
   // Message as a quote with an accent bar.
   if (msgLines.length) {
-    let my = H - P - footerH - msgH;
+    let my = msgBottom - msgH;
     ctx.fillStyle = t.accent;
     roundRect(ctx, P, my, 8, msgH - 20, 4);
     ctx.fill();
@@ -689,22 +691,28 @@ export function renderSocial(canvas, data, opts) {
     msgLines.forEach((l, i) => ctx.fillText(l, P + 32, my + 38 + i * 46));
   }
 
-  // Footer.
-  const fy = H - P + 6;
-  let brandRight = W - P;
+  // Footer: hashtags left, QR code centred (when the card has a public link), site name right.
+  let fy = H - P + 6;
   if (linkOn) {
-    const qx = W - P - qrSize, qy = fy + 6 - qrSize;
-    drawQr(ctx, link, qx, qy, qrSize);
-    brandRight = qx - 24;
-    ctx.textAlign = "right";
-    ctx.font = font(500, 22);
+    const qx = Math.round(W / 2 - qrSize / 2);
+    drawQr(ctx, link, qx, qrTop, qrSize);
+    const mid = qrTop + qrSize / 2;
+    fy = Math.round(mid + 10); // text baseline, visually centred on the code
     ctx.fillStyle = t.muted;
-    ctx.fillText("Scan for the full results", brandRight, fy - 40);
-    ctx.textAlign = "left";
+    // One line if it fits at a slightly smaller size, otherwise two lines.
+    const tagW = qx - 28 - P;
+    ctx.font = font(500, 22);
+    if (ctx.measureText(footer || "").width > tagW) ctx.font = font(500, 24);
+    const tags = wrap(ctx, footer || "", tagW, 2);
+    const lh = 32;
+    const first = Math.round(mid + 9 - ((tags.length - 1) * lh) / 2);
+    tags.forEach((l, i) => ctx.fillText(fitText(ctx, l, qx - 28 - P), P, first + i * lh));
+  } else {
+    ctx.font = font(500, 24);
+    ctx.fillStyle = t.muted;
+    ctx.fillText(fitText(ctx, footer || "", W - P * 2 - 290), P, fy);
   }
-  ctx.font = font(500, 24);
-  ctx.fillStyle = t.muted;
-  ctx.fillText(fitText(ctx, footer || "", brandRight - P - 290), P, fy);
+  const brandRight = W - P;
   // Brand and web address in one: "SnapScoreCard" bold, ".xyz" muted, right-aligned.
   ctx.textAlign = "left";
   ctx.font = font(800, 28);
