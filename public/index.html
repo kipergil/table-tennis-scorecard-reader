@@ -64,7 +64,7 @@
         </div>
       </div>
       <div class="dropzone" id="dropzone">
-        <input type="file" id="fileInput" accept="image/*" hidden />
+        <input type="file" id="fileInput" accept="image/*,application/pdf,.pdf" hidden />
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
         <div class="dz-inner">
           <div class="sport-picker" role="radiogroup" aria-label="Sport">
@@ -79,7 +79,7 @@
               <svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="24" y1="10" x2="24" y2="38" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><circle cx="33" cy="20" r="3.5" fill="var(--ball)"/></svg>
             </div>
             <p class="dz-title">Drop a scorecard photo here</p>
-            <p class="dz-sub">or paste with <kbd>Ctrl</kbd>+<kbd>V</kbd> · JPEG, PNG or WebP</p>
+            <p class="dz-sub">or paste with <kbd>Ctrl</kbd>+<kbd>V</kbd> · JPEG, PNG, WebP or PDF</p>
             <div class="dz-actions">
               <button class="btn" type="button" data-action="browse">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -440,7 +440,8 @@
           <span class="g-num">1</span>
           <div>
             <h3>Take or upload the photo</h3>
-            <p>On the home page, use <b>Take photo</b> on your phone, <b>Browse files</b> to pick a picture you already have, drag a photo onto the card, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
+            <p>On the home page, use <b>Take photo</b> on your phone, <b>Browse files</b> to pick a picture or PDF you already have, drag a file onto the card, or paste a picture with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
+            <p>For a PDF with several pages, tick the pages to read and choose <b>A scorecard on each page</b> (one scan per page) or <b>One scorecard over several pages</b> (one scan, up to 8 pages).</p>
             <div class="g-shots">
               <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/upload-light.webp" alt="The upload screen with sport pills, Browse files and Take photo buttons" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/upload-dark.webp" alt="The upload screen with sport pills, Browse files and Take photo buttons" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>Choose the sport, then take or pick a photo</figcaption></figure>
               <figure class="g-shot"><div class="g-phone"><img class="t-light" src="img/guide/scanning-light.webp" alt="The reading screen: a scanning line over the scorecard photo and a status panel" width="540" height="1080" loading="lazy" decoding="async" /><img class="t-dark" src="img/guide/scanning-dark.webp" alt="The reading screen: a scanning line over the scorecard photo and a status panel" width="540" height="1080" loading="lazy" decoding="async" /></div><figcaption>The photo is scanned while AI reads it</figcaption></figure>
@@ -568,6 +569,7 @@
 
         <section class="card" id="g-faq">
           <h3>Questions</h3>
+          <details><summary>Can I upload a PDF?</summary><p>Yes. A one-page PDF is read like a photo. For a PDF with several pages you pick the pages, then choose whether each page is its own scorecard (one scan per page) or the pages make up one scorecard (one scan, up to 8 pages). The PDF is turned into page images in your browser; only the pages you pick are sent to be read.</p></details>
           <details><summary>Where are my scorecards stored?</summary><p>In this browser on this device (History). They aren't uploaded anywhere unless you create a public link. Clearing your browser data, or <b>Clear all</b> in History, removes them.</p></details>
           <details><summary>What happens to my photo when it's read?</summary><p>It's sent once to the AI model to read the scores and isn't kept by SnapScoreCard. Only photos you publish with a public link are stored, and <b>Stop sharing</b> deletes them.</p></details>
           <details><summary>It misread some numbers. What should I do?</summary><p>Correct them on the <b>Check scores</b> step, then press <b>Recalculate totals</b>. For better first results, retake the photo flatter and in better light.</p></details>
@@ -619,6 +621,22 @@
       <button class="btn btn-small btn-danger" type="button" data-leave="discard">Discard</button>
     </div>
   </dialog>
+  <dialog id="pdfDialog" class="pdf-dialog" aria-labelledby="pdfTitle">
+    <button class="dlg-close" type="button" data-action="closeDialog" aria-label="Close">×</button>
+    <h3 id="pdfTitle">This PDF has several pages</h3>
+    <p class="muted" id="pdfLede">Pick the pages to read.</p>
+    <div class="pdf-mode" role="radiogroup" aria-label="How the pages fit together">
+      <label class="pdf-opt"><input type="radio" name="pdfMode" id="pdfModeEach" value="each" checked /><span><b>A scorecard on each page</b><small>Each page becomes its own scorecard. 1 scan per page.</small></span></label>
+      <label class="pdf-opt"><input type="radio" name="pdfMode" id="pdfModeOne" value="one" /><span><b>One scorecard over several pages</b><small>The pages are read together. 1 scan, up to 8 pages.</small></span></label>
+    </div>
+    <div class="pdf-pages" id="pdfPages"></div>
+    <div class="pdf-foot">
+      <button class="link" type="button" id="pdfAll">Select none</button>
+      <span class="muted" id="pdfNote"></span>
+      <button class="btn" type="button" id="pdfGo">Read</button>
+    </div>
+  </dialog>
+
   <dialog id="buyDialog" class="buy-dialog" aria-labelledby="buyTitle">
     <button class="dlg-close" type="button" data-action="closeDialog" aria-label="Close">×</button>
     <h3 id="buyTitle">Buy scans</h3>

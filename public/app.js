@@ -6,6 +6,7 @@ import { SPORTS, sportOf, scorecardProblems } from "./js/sports.js";
 import { listCards, getCard, saveCard, deleteCard, clearCards } from "./js/store.js";
 import { initThemeToggle } from "./js/theme.js";
 import { sportIconSvg } from "./js/icons.js";
+import { isPdf, openPdf, MAX_PDF_PAGES, MAX_PAGES } from "./js/pdf.js";
 import { account, applyAccount, authHeaders, confirmCheckout, money, onAccountChange, perScan, refreshAccount, signIn, signOut, startCheckout, track } from "./js/account.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -141,7 +142,8 @@ function imageToJpeg(img, maxSide, quality = 0.88) {
 
 async function handleFile(file) {
   if (!file) return;
-  if (!file.type.startsWith("image/")) return toast("Please choose an image file.", true);
+  if (isPdf(file)) return handlePdf(file);
+  if (!file.type.startsWith("image/")) return toast("Please choose a photo or a PDF.", true);
   let image;
   try {
     image = await fileToJpeg(file, 2000);
@@ -151,18 +153,17 @@ async function handleFile(file) {
   return readImage(image);
 }
 
-async function readImage(image) {
-  // Out of scans already: keep the photo and ask first, rather than showing the scanner and failing.
-  if (account.billing && account.free_left < 1 && (!account.signed_in || account.credits < 1)) {
-    setPending(image);
-    return openBuy(account.signed_in ? "no_credits" : "sign_in");
-  }
+/** Scans this browser can still use right now (Infinity when scans aren't limited). */
+const scansLeft = () => (account.billing ? account.free_left + (account.signed_in ? account.credits : 0) : Infinity);
+
+/** Shows the scanner over `image` with rotating status lines. Returns a function that stops it. */
+function startProcessing(image, title) {
   $("#procImg").src = image;
   $("#procBg").src = image;
   show("Processing");
   const stopBeam = startBeam();
   const pref = getSportPref();
-  $("#procTitle").textContent = pref === "auto" ? "Reading your scorecard…" : `Reading your ${SPORTS[pref].label.toLowerCase()} scorecard…`;
+  $("#procTitle").textContent = title || (pref === "auto" ? "Reading your scorecard…" : `Reading your ${SPORTS[pref].label.toLowerCase()} scorecard…`);
   const statuses = [
     pref === "auto" ? "Working out the sport, players and scores." : "Finding players and scores.",
     "Reading handwriting…",
@@ -178,37 +179,221 @@ async function readImage(image) {
     status.classList.add("swap");
     setTimeout(() => { status.textContent = statuses[++i]; status.classList.remove("swap"); }, 220);
   }, 3500);
-  try {
-    const res = await fetch("api/extract", {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(await authHeaders()) },
-      body: JSON.stringify({ image, media_type: "image/jpeg", sport: getSportPref() }),
-    });
-    let body = {};
-    try { body = await res.json(); } catch { /* non-JSON */ }
-    if (res.status === 402 || res.status === 401) {
-      // Out of scans or signed out: keep the photo so it can be read straight after.
-      show("Upload");
-      setPending(image);
-      if (res.status === 401) { toast(body.error || "Please sign in again.", true); signIn("in"); }
-      else { track("limit_hit", { detail: body.code }); openBuy(body.code || "no_credits"); }
-      refreshAccount();
-      return;
-    }
-    if (!res.ok) {
-      const msg = res.status === 404 ? "No AI backend found. Run the app with `npm start` or try the sample card." : body.error || `Request failed (${res.status}).`;
-      throw new Error(msg);
-    }
-    if (body.account) applyAccount(body.account);
-    setPending(null);
-    await createCard(image, normalize(body.data));
-  } catch (err) {
-    show("Upload");
-    toast(err.message === "Failed to fetch" ? "Network error. Check your connection and retry." : err.message, true);
-  } finally {
-    clearInterval(ticker);
-    stopBeam();
+  return () => { clearInterval(ticker); stopBeam(); };
+}
+
+/** One AI read. `pages` is one photo, or the pages of one scorecard. Throws with .status/.code. */
+async function callExtract(pages) {
+  const res = await fetch("api/extract", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify({
+      ...(pages.length > 1 ? { images: pages } : { image: pages[0] }),
+      media_type: "image/jpeg",
+      sport: getSportPref(),
+    }),
+  });
+  let body = {};
+  try { body = await res.json(); } catch { /* non-JSON */ }
+  if (!res.ok) {
+    const msg = res.status === 404 ? "No AI backend found. Run the app with `npm start` or try the sample card."
+      : res.status === 413 ? "That upload is too large. Pick fewer pages."
+      : body.error || `Request failed (${res.status}).`;
+    throw Object.assign(new Error(msg), { status: res.status, code: body.code });
   }
+  if (body.account) applyAccount(body.account);
+  return normalize(body.data);
+}
+
+/** Out of scans (402) or signed out (401): keep the upload so it can be read straight after. */
+function holdForPayment(err, input) {
+  show("Upload");
+  setPending(input);
+  if (err.status === 401) { toast(err.message || "Please sign in again.", true); signIn("in"); }
+  else { track("limit_hit", { detail: err.code }); openBuy(err.code || "no_credits"); }
+  refreshAccount();
+}
+
+const friendly = (err) => (err.message === "Failed to fetch" ? "Network error. Check your connection and retry." : err.message);
+
+/** Reads one scorecard: a photo (string) or the pages of one scorecard (array of images). */
+async function readImage(input) {
+  const pages = Array.isArray(input) ? input : [input];
+  // Out of scans already: keep the upload and ask first, rather than showing the scanner and failing.
+  if (scansLeft() < 1) {
+    setPending(input);
+    return openBuy(account.signed_in ? "no_credits" : "sign_in");
+  }
+  const stop = startProcessing(pages[0], pages.length > 1 ? `Reading your ${pages.length}-page scorecard…` : null);
+  try {
+    const data = await callExtract(pages);
+    setPending(null);
+    await createCard(pages[0], data);
+  } catch (err) {
+    if (err.status === 402 || err.status === 401) return holdForPayment(err, input);
+    show("Upload");
+    toast(friendly(err), true);
+  } finally {
+    stop();
+  }
+}
+
+/** Reads each page of a PDF as its own scorecard, one after another. */
+async function readEachPage(doc, pageNumbers) {
+  const cards = [], failed = [];
+  let stopped = null;
+  for (const [k, n] of pageNumbers.entries()) {
+    let image;
+    try { image = await doc.render(n); } catch { failed.push(n); continue; }
+    const stop = startProcessing(image, `Reading scorecard ${k + 1} of ${pageNumbers.length}…`);
+    try {
+      cards.push(await saveNewCard(image, await callExtract([image])));
+    } catch (err) {
+      if (err.status === 402 || err.status === 401) { stopped = { err, image }; break; }
+      failed.push(n);
+      if (err.status === 404 || err.message === "Failed to fetch") { stopped = { err }; break; }
+    } finally {
+      stop();
+    }
+  }
+  doc.close();
+  if (!cards.length) {
+    if (stopped?.image) return holdForPayment(stopped.err, stopped.image);
+    show("Upload");
+    return toast(stopped ? friendly(stopped.err) : "Couldn't read any of those pages. Try a clearer PDF or a photo.", true);
+  }
+  state.freshId = cards[0].id;
+  await openCard(cards[0], "check");
+  const rest = cards.length > 1 ? " This is the first; the others are in History." : "";
+  if (stopped?.image) toast(`Read ${plural(cards.length, "scorecard")}, then ran out of scans.${rest}`, true);
+  else if (failed.length) toast(`Read ${plural(cards.length, "scorecard")}. Couldn't read page ${failed.join(", ")}.${rest}`, true);
+  else if (rest) toast(`Read ${plural(cards.length, "scorecard")}.${rest}`);
+}
+
+/* ---------------- PDF upload ---------------- */
+
+async function handlePdf(file) {
+  toast("Opening PDF…");
+  let doc;
+  try {
+    doc = await openPdf(file);
+  } catch (err) {
+    return toast(err.message, true);
+  }
+  if (doc.pages === 1) {
+    let image;
+    try { image = await doc.render(1); } catch { doc.close(); return toast("Couldn't open that PDF. Try a photo instead.", true); }
+    doc.close();
+    track("pdf_import", { detail: "single" });
+    return readImage(image);
+  }
+  return openPdfPicker(doc);
+}
+
+const pdfPick = { doc: null, selected: new Set(), started: false };
+
+async function openPdfPicker(doc) {
+  closeDialogs();
+  pdfPick.doc = doc;
+  pdfPick.started = false;
+  const shown = Math.min(doc.pages, MAX_PDF_PAGES);
+  pdfPick.selected = new Set(Array.from({ length: shown }, (_, i) => i + 1));
+  $("#pdfTitle").textContent = `This PDF has ${doc.pages} pages`;
+  $("#pdfLede").textContent = doc.pages > shown ? `Showing the first ${shown} pages. Pick the ones to read.` : "Pick the pages to read.";
+  $("#pdfModeEach").checked = true;
+  const grid = $("#pdfPages");
+  grid.innerHTML = Array.from({ length: shown }, (_, i) => `
+    <label class="pdf-page">
+      <input type="checkbox" value="${i + 1}" checked />
+      <span class="pdf-thumb"><img alt="Page ${i + 1}" /></span>
+      <span class="pdf-num">Page ${i + 1}</span>
+    </label>`).join("");
+  renderPdfPicker();
+  $("#pdfDialog").showModal();
+  // Thumbnails fill in one by one while the dialog is open.
+  for (let n = 1; n <= shown && pdfPick.doc === doc; n++) {
+    try { grid.querySelector(`input[value="${n}"] + .pdf-thumb img`).src = await doc.render(n, 360, 0.7); } catch { /* leave blank */ }
+  }
+}
+
+function renderPdfPicker() {
+  const mode = $("#pdfModeOne").checked ? "one" : "each";
+  const count = pdfPick.selected.size;
+  const cost = mode === "one" ? (count ? 1 : 0) : count;
+  const left = scansLeft();
+  const go = $("#pdfGo");
+  let note = "";
+  go.disabled = !count;
+  if (mode === "one" && count > MAX_PAGES) {
+    note = `Pick up to ${MAX_PAGES} pages for one scorecard.`;
+    go.disabled = true;
+  } else if (mode === "each" && left !== Infinity && cost > left && left > 0) {
+    note = `You have ${plural(left, "scan")} left. Pick fewer pages, or buy more scans.`;
+    go.disabled = true;
+  } else if (account.billing && cost) {
+    note = `Uses ${plural(cost, "scan")}${left !== Infinity ? ` of your ${left}` : ""}.`;
+  }
+  $("#pdfNote").textContent = note;
+  go.textContent = !count ? "Pick a page" : mode === "one" ? `Read ${plural(count, "page")} as 1 scorecard` : `Read ${plural(count, "scorecard")}`;
+  $("#pdfAll").textContent = count === $$("#pdfPages input").length ? "Select none" : "Select all";
+}
+
+$("#pdfPages").addEventListener("change", (e) => {
+  const n = Number(e.target.value);
+  if (e.target.checked) pdfPick.selected.add(n); else pdfPick.selected.delete(n);
+  renderPdfPicker();
+});
+$$("#pdfDialog input[name=pdfMode]").forEach((r) => r.addEventListener("change", renderPdfPicker));
+$("#pdfAll").addEventListener("click", () => {
+  const all = pdfPick.selected.size !== $$("#pdfPages input").length;
+  $$("#pdfPages input").forEach((c) => { c.checked = all; if (all) pdfPick.selected.add(Number(c.value)); else pdfPick.selected.delete(Number(c.value)); });
+  renderPdfPicker();
+});
+$("#pdfDialog").addEventListener("close", () => {
+  if (!pdfPick.started && pdfPick.doc) pdfPick.doc.close();
+  pdfPick.doc = null;
+});
+$("#pdfGo").addEventListener("click", async () => {
+  const doc = pdfPick.doc;
+  if (!doc) return;
+  const pages = [...pdfPick.selected].sort((a, b) => a - b);
+  const mode = $("#pdfModeOne").checked ? "one" : "each";
+  pdfPick.started = true;
+  $("#pdfDialog").close();
+  track("pdf_import", { detail: mode });
+  if (mode === "each") return readEachPage(doc, pages);
+  // One scorecard over several pages: smaller images keep the upload under the server's size limit.
+  try {
+    let images = [];
+    for (const [side, q] of [[1600, 0.85], [1200, 0.75], [1000, 0.7]]) {
+      images = [];
+      for (const n of pages) images.push(await doc.render(n, side, q));
+      if (images.reduce((t, s) => t + s.length, 0) < 4_000_000) break;
+    }
+    doc.close();
+    if (images.reduce((t, s) => t + s.length, 0) >= 4_000_000) return toast("Those pages are too large to read together. Pick fewer pages.", true);
+    return readImage(images);
+  } catch {
+    doc.close();
+    toast("Couldn't open those pages. Try a photo instead.", true);
+  }
+});
+
+/** Saves a freshly read scorecard without opening it. */
+async function saveNewCard(image, data) {
+  const img = await loadImage(image);
+  const card = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    created: Date.now(),
+    updated: Date.now(),
+    image,
+    thumb: imageToJpeg(img, 480, 0.75),
+    data,
+    social: defaultSocial(data.sport),
+  };
+  await saveCard(card);
+  updateHistoryCount();
+  return card;
 }
 
 // Sweeps the scan beam down and back up the photo. Driven by requestAnimationFrame rather than a
@@ -233,18 +418,7 @@ function startBeam() {
 }
 
 async function createCard(image, data) {
-  const img = await loadImage(image);
-  const card = {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-    created: Date.now(),
-    updated: Date.now(),
-    image,
-    thumb: imageToJpeg(img, 480, 0.75),
-    data,
-    social: defaultSocial(data.sport),
-  };
-  await saveCard(card);
-  updateHistoryCount();
+  const card = await saveNewCard(image, data);
   state.freshId = card.id; // just read in this session: Cancel may offer to discard it
   await openCard(card, "check"); // a fresh read always starts by checking the scores
 }
@@ -775,12 +949,18 @@ async function onLeaveChoice(choice) {
 /* ---------------- account, scans & checkout ---------------- */
 
 const PENDING_KEY = "snapscorecard.pending";
-state.pending = (() => { try { return sessionStorage.getItem(PENDING_KEY) || null; } catch { return null; } })();
+// The photo (or the pages of one PDF scorecard) waiting for a scan to become available.
+state.pending = (() => {
+  try {
+    const v = sessionStorage.getItem(PENDING_KEY);
+    return v?.startsWith("[") ? JSON.parse(v) : v || null;
+  } catch { return null; }
+})();
 
 function setPending(image) {
   state.pending = image || null;
   try {
-    if (image) sessionStorage.setItem(PENDING_KEY, image);
+    if (image) sessionStorage.setItem(PENDING_KEY, Array.isArray(image) ? JSON.stringify(image) : image);
     else sessionStorage.removeItem(PENDING_KEY);
   } catch { /* too big or private mode: it stays for this page only */ }
   renderAccount();
@@ -821,7 +1001,7 @@ function renderAccount() {
   const pend = $("#pendingCard");
   pend.hidden = !state.pending;
   if (state.pending) {
-    $("#pendingImg").src = state.pending;
+    $("#pendingImg").src = Array.isArray(state.pending) ? state.pending[0] : state.pending;
     const canRead = !a.billing || a.free_left > 0 || (a.signed_in && a.credits > 0);
     $("#pendingTitle").textContent = canRead ? "Your photo is ready to read" : "Your photo is waiting";
     $("#pendingSub").textContent = canRead

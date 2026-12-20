@@ -1079,3 +1079,32 @@ a.btn { text-decoration: none; }
   .top-actions { gap: 4px; }
 }
 .acct-dialog h3.acct-email { font-size: 17px; font-weight: 700; }
+
+/* ---------- PDF page picker ---------- */
+.pdf-dialog { width: min(720px, 94vw); padding: 26px 24px 20px; position: relative; }
+.pdf-dialog h3 { font-size: 22px; margin: 0 0 6px; padding-right: 32px; }
+.pdf-dialog > p.muted { margin: 0 0 14px; }
+.pdf-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.pdf-opt { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
+.pdf-opt:has(input:checked) { border-color: var(--ball); background: color-mix(in srgb, var(--ball) 8%, transparent); }
+.pdf-opt input { margin: 3px 0 0; padding: 0; width: 18px; height: 18px; min-height: 0; border: 0; box-shadow: none; accent-color: var(--ball); flex: none; }
+.pdf-opt b { display: block; font-size: 15px; }
+.pdf-opt small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.pdf-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: min(46vh, 420px); overflow-y: auto; padding: 2px; }
+.pdf-page { position: relative; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.pdf-page input { position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ball); z-index: 1; }
+.pdf-thumb { aspect-ratio: 3 / 4; border-radius: 8px; border: 2px solid var(--line); background: #fff; overflow: hidden; display: grid; place-items: center; }
+.pdf-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.pdf-thumb img:not([src]) { visibility: hidden; }
+.pdf-page input:checked + .pdf-thumb { border-color: var(--ball); }
+.pdf-page input:not(:checked) + .pdf-thumb { opacity: .5; }
+.pdf-num { font-size: 12px; text-align: center; color: var(--muted); }
+.pdf-foot { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.pdf-foot .muted { flex: 1; font-size: 13px; min-width: 140px; }
+.pdf-foot .btn { margin-left: auto; }
+@media (max-width: 560px) {
+  .pdf-dialog { padding: 22px 16px 16px; }
+  .pdf-mode { grid-template-columns: 1fr; }
+  .pdf-pages { grid-template-columns: repeat(3, 1fr); }
+  .pdf-foot .btn { width: 100%; }
+}

@@ -43,6 +43,14 @@ Sport icons are defined once as SVG path data in `public/js/icons.js` and used b
 
 The rules live in `public/js/sports.js` and are shared by the browser, the exports and the server.
 
+## PDF uploads
+
+Browse or drop a PDF as well as a photo. pdf.js (loaded from cdnjs only when a PDF is picked) turns pages into JPEGs in the browser, so the server still only receives images.
+
+- **One page:** read like a photo.
+- **Several pages:** a picker shows page thumbnails (first 20). Choose **A scorecard on each page** (each page is a separate read and card, one scan each) or **One scorecard over several pages** (up to 8 pages sent together in one read, one scan). The picker shows how many scans it will use and blocks a batch you don't have scans for.
+- `POST /api/extract` accepts `images: [...]` (up to 8) for one scorecard, besides `image`. Pages read together are sent smaller (1600px, falling back to 1200/1000px) to stay under Vercel's 4.5 MB request limit. `ai_calls.pages` logs how many pages a read had.
+
 ## Result page: Check → Choose → one focused flow
 
 After a photo is read, the result page is a short step flow instead of one busy screen:
@@ -85,7 +93,7 @@ Data lives in Directus, folder **snapscorecard** (`scripts/directus-setup.mjs` c
 | `snapscorecard_packages` | packs on sale, with live (`stripe_price_id`) and test (`stripe_test_price_id`) Stripe prices |
 | `snapscorecard_ledger` | every credit change; the balance is `SUM(delta)`; the unique `ref` makes grants idempotent |
 | `snapscorecard_orders` | Stripe Checkout sessions: pending → paid / expired / failed, `livemode` |
-| `snapscorecard_ai_calls` | one row per read: free/credit/none; ok, rejected (not a supported scorecard) or failed; sport hint and detected sport, match count, model, input/output tokens, duration, UK day. No photos, names or scores |
+| `snapscorecard_ai_calls` | one row per read: free/credit/none; ok, rejected (not a supported scorecard) or failed; sport hint and detected sport, page count, match count, model, input/output tokens, duration, UK day. No photos, names or scores |
 | `snapscorecard_events` | product events (paywall views and dismissals, checkout started/cancelled, sign-in prompts, sample opened, check done, exports, social image saved/shared, link created/updated/deleted, invites, discards) with sport, a short label and first-touch `utm_source`. Fixed labels only |
 
 API: `GET /api/me` (allowance, balance, packs; `?session_id=` confirms a checkout), `POST /api/checkout` (signed in; returns the Stripe URL), `POST /api/stripe-webhook` (signature-checked; `checkout.session.*` events), `POST /api/events` (batch of up to 20 `{type, sport, detail}`; unknown types and free text are dropped; always `204`), and `POST /api/extract` now answers `402` with `code: sign_in | no_credits` when no scan is left.

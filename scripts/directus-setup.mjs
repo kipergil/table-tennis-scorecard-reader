@@ -78,7 +78,7 @@ const m2o = (field, note) => ({ field, type: "uuid", meta: { special: ["m2o"], i
 const EVENT_TYPES = [
   "paywall_view", "paywall_dismiss", "limit_hit", "signin_prompt", "signup_prompt", "buy_view", "checkout_start", "checkout_cancel",
   "sample_open", "check_done", "export", "social_download", "social_share", "link_create", "link_update", "link_delete",
-  "invite_share", "card_discard",
+  "invite_share", "card_discard", "pdf_import",
 ];
 
 const COLLECTIONS = [
@@ -172,6 +172,7 @@ const COLLECTIONS = [
       str("sport_hint", { len: 32, note: "Sport picked before upload (auto = detect)." }),
       str("sport", { len: 32, note: "Sport the AI read." }),
       int("matches", { note: "Number of matches read (no names or scores are stored)." }),
+      int("pages", { note: "Images sent in one read: 1 for a photo, more for a multi-page PDF read as one scorecard." }),
       str("model", { len: 64 }),
       int("input_tokens"),
       int("output_tokens"),
