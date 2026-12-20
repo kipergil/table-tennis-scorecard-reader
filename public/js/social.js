@@ -556,7 +556,7 @@ export function renderSocial(canvas, data, opts) {
   // With a public link, a QR code sits in the bottom-right corner; the message and hashtags
   // stay to its left, so the match list only has to clear the top of the code.
   const linkOn = !!(showLink && link);
-  const qrSize = square ? 132 : 165; // 4 or 5 px per module for a 29-module code plus quiet zone
+  const qrSize = 132; // 4 px per module for a 29-module code plus quiet zone
   const qrTop = H - P + 12 - qrSize;
   ctx.font = font(600, 34);
   const msgLines = message ? wrap(ctx, message, W - P * 2 - 40, 3) : [];
