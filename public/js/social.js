@@ -553,19 +553,32 @@ export function renderSocial(canvas, data, opts) {
   }
 
   // Bottom area reserved for message, story photo and footer.
-  // With a public link, a QR code sits in the bottom-right corner; the message and hashtags
-  // stay to its left, so the match list only has to clear the top of the code.
+  // With a public link the footer is one row: message and hashtags on the left, the QR code
+  // in the middle and the site name on the right. Without one, the message sits above the footer.
   const linkOn = !!(showLink && link);
   const qrSize = 132; // 4 px per module for a 29-module code plus quiet zone
   const qrTop = H - P + 12 - qrSize;
-  ctx.font = font(600, 34);
-  const msgLines = message ? wrap(ctx, message, W - P * 2 - 40, 3) : [];
-  const msgH = msgLines.length ? msgLines.length * 46 + 30 : 0;
+  const qx = Math.round(W / 2 - qrSize / 2);
+  const sideW = qx - 28 - P; // width of the column left of the QR code
   const footerH = 70;
   const storyPhotoH = hasPhoto && story ? 440 : 0;
-  // The footer row (hashtags · QR · site) is taller with a QR code; the message sits above it.
-  const msgBottom = linkOn ? qrTop - 18 : H - P - footerH;
-  const bottomLimit = msgBottom - msgH - storyPhotoH - (msgH ? 20 : 0);
+  let msgLines, msgH, msgBottom, bottomLimit, sideTop = qrTop;
+  if (linkOn) {
+    ctx.font = font(600, 28);
+    msgLines = message ? wrap(ctx, message, sideW - 24, 4) : [];
+    const sideH = msgLines.length ? msgLines.length * 36 + 18 + 30 : 0;
+    // Centre the left column on the QR code; if it's taller, let it grow upwards.
+    sideTop = Math.min(qrTop, qrTop + qrSize / 2 - sideH / 2);
+    msgH = 0;
+    msgBottom = sideTop;
+    bottomLimit = Math.min(qrTop, sideTop) - 20 - storyPhotoH;
+  } else {
+    ctx.font = font(600, 34);
+    msgLines = message ? wrap(ctx, message, W - P * 2 - 40, 3) : [];
+    msgH = msgLines.length ? msgLines.length * 46 + 30 : 0;
+    msgBottom = H - P - footerH;
+    bottomLimit = msgBottom - msgH - storyPhotoH - (msgH ? 20 : 0);
+  }
 
   // Match list (or game-by-game chips for a single match).
   if (single) {
@@ -676,7 +689,7 @@ export function renderSocial(canvas, data, opts) {
   }
 
   // Message as a quote with an accent bar.
-  if (msgLines.length) {
+  if (msgLines.length && !linkOn) {
     let my = msgBottom - msgH;
     ctx.fillStyle = t.accent;
     roundRect(ctx, P, my, 8, msgH - 20, 4);
@@ -689,19 +702,30 @@ export function renderSocial(canvas, data, opts) {
   // Footer: hashtags left, QR code centred (when the card has a public link), site name right.
   let fy = H - P + 6;
   if (linkOn) {
-    const qx = Math.round(W / 2 - qrSize / 2);
     drawQr(ctx, link, qx, qrTop, qrSize);
     const mid = qrTop + qrSize / 2;
-    fy = Math.round(mid + 10); // text baseline, visually centred on the code
-    ctx.fillStyle = t.muted;
-    // One line if it fits at a slightly smaller size, otherwise two lines.
-    const tagW = qx - 28 - P;
-    ctx.font = font(500, 22);
-    if (ctx.measureText(footer || "").width > tagW) ctx.font = font(500, 24);
-    const tags = wrap(ctx, footer || "", tagW, 2);
-    const lh = 32;
-    const first = Math.round(mid + 9 - ((tags.length - 1) * lh) / 2);
-    tags.forEach((l, i) => ctx.fillText(fitText(ctx, l, qx - 28 - P), P, first + i * lh));
+    fy = Math.round(mid + 10); // site name baseline, visually centred on the code
+    if (msgLines.length) {
+      // Message (with its accent bar) and, under it, the hashtags on one line.
+      ctx.fillStyle = t.accent;
+      roundRect(ctx, P, sideTop + 4, 6, msgLines.length * 36 - 4, 3);
+      ctx.fill();
+      ctx.font = font(600, 28);
+      ctx.fillStyle = t.text;
+      msgLines.forEach((l, i) => ctx.fillText(l, P + 24, sideTop + 30 + i * 36));
+      ctx.font = font(500, 22);
+      ctx.fillStyle = t.muted;
+      ctx.fillText(fitText(ctx, footer || "", sideW), P, sideTop + msgLines.length * 36 + 18 + 26);
+    } else {
+      ctx.fillStyle = t.muted;
+      // One line if it fits at a slightly smaller size, otherwise two lines.
+      ctx.font = font(500, 22);
+      if (ctx.measureText(footer || "").width > sideW) ctx.font = font(500, 24);
+      const tags = wrap(ctx, footer || "", sideW, 2);
+      const lh = 32;
+      const first = Math.round(mid + 9 - ((tags.length - 1) * lh) / 2);
+      tags.forEach((l, i) => ctx.fillText(fitText(ctx, l, sideW), P, first + i * lh));
+    }
   } else {
     ctx.font = font(500, 24);
     ctx.fillStyle = t.muted;
