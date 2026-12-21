@@ -12,10 +12,21 @@ const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const round5 = (m) => Math.round(m / 5) * 5;
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
 
+// Scan packs as sold today (Directus snapscorecard_packages). The pages also refresh prices
+// from /api/me when they load, so a price change there shows up without regenerating.
+const PACKS = [
+  { code: "starter", name: "Starter", scans: 20, price: 299, fit: "A captain's home season", slug: "captains" },
+  { code: "club", name: "Club", scans: 60, price: 699, badge: "Popular", fit: "One tournament day", slug: "tournaments" },
+  { code: "season", name: "Season", scans: 200, price: 1799, badge: "Best value", fit: "A whole club, all season", slug: "clubs" },
+];
+const gbp = (minor) => `£${(minor / 100).toFixed(2)}`;
+const perScan = (minor, scans) => { const p = minor / scans; return p < 100 ? `${Math.round(p)}p per scan` : `${gbp(Math.round(p))} per scan`; };
+
 const PERSONAS = [
   {
     slug: "clubs",
     nav: "Clubs",
+    pack: "season",
     title: "SnapScoreCard for clubs",
     metaTitle: "SnapScoreCard for clubs: results online in minutes, not hours",
     description: "Club owners and secretaries: turn every team's paper scorecard into a checked digital result, a social post and a shareable link in about 5 minutes per fixture.",
@@ -62,6 +73,7 @@ const PERSONAS = [
   {
     slug: "tournaments",
     nav: "Tournaments",
+    pack: "club",
     title: "SnapScoreCard for tournament organisers",
     metaTitle: "SnapScoreCard for tournaments: results captured as the cards come in",
     description: "Tournament and event organisers: capture every match card as it is handed in, publish results the same day and post the final in seconds.",
@@ -107,6 +119,7 @@ const PERSONAS = [
   {
     slug: "captains",
     nav: "Captains",
+    pack: "starter",
     title: "SnapScoreCard for team captains",
     metaTitle: "SnapScoreCard for team captains: the result sent before you've packed your bat",
     description: "Team captains and players: snap the card after the match, send the result to the league secretary and the team chat, and post it, in about 2 minutes.",
@@ -230,6 +243,45 @@ function chart(p) {
     </section>`;
 }
 
+// "Pick a pack" module. `rec` is the pack this page recommends (highlighted).
+function packsSection(rec) {
+  return `<section class="card uc-packs" aria-labelledby="packs-h">
+      <h2 id="packs-h">Pick a scan pack</h2>
+      <p class="muted">Start free: 3 scans on any device, plus 1 more when you create a free account. Then buy scans as you need them. One scan reads one scorecard, and everything else is free: checking, images, public links and PDFs.</p>
+      <div class="packs">${PACKS.map((k) => {
+        const best = k.code === rec;
+        const badge = best ? "Recommended" : k.badge;
+        return `
+        <div class="pack${best ? " best" : ""}" data-pack="${k.code}">
+          ${badge ? `<span class="pack-badge">${esc(badge)}</span>` : ""}
+          <b class="pack-name">${esc(k.name)}</b>
+          <span class="pack-scans">${k.scans} scans</span>
+          <span class="pack-price">${gbp(k.price)}</span>
+          <span class="pack-per">${perScan(k.price, k.scans)}</span>
+          <span class="pack-fit">${esc(k.fit)}</span>
+          <a class="btn btn-small${best ? "" : " btn-ghost"}" href="/?buy=${k.code}">Buy ${esc(k.name)}</a>
+        </div>`;
+      }).join("")}
+      </div>
+      <p class="buy-note">Secure payment by Stripe. Scans never expire, and a read that fails isn't charged. All sales are final, except where the law says otherwise. <a href="/terms.html">Terms</a></p>
+    </section>
+    <script>
+      // Keep prices in step with what's on sale (falls back to the built-in prices).
+      fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((d) => {
+        (d && d.packages || []).forEach((k) => {
+          const el = document.querySelector('.uc-packs [data-pack="' + k.code + '"]');
+          if (!el) return;
+          const cur = (k.currency || "gbp").toUpperCase();
+          const fmt = (m) => new Intl.NumberFormat("en-GB", { style: "currency", currency: cur }).format(m / 100);
+          el.querySelector(".pack-scans").textContent = k.scans + " scans";
+          el.querySelector(".pack-price").textContent = fmt(k.price_minor);
+          const per = k.price_minor / k.scans;
+          el.querySelector(".pack-per").textContent = (cur === "GBP" && per < 100 ? Math.round(per) + "p" : fmt(Math.round(per))) + " per scan";
+        });
+      }).catch(() => {});
+    </script>`;
+}
+
 function personaPage(p) {
   const url = `${ORIGIN}/for/${p.slug}.html`;
   return `${head({ title: p.metaTitle, description: p.description, url })}
@@ -274,6 +326,8 @@ function personaPage(p) {
       <p class="muted">No account needed for your first scans. Table tennis, padel and pickleball.</p>
       <a class="btn" href="/">Read a scorecard free</a>
     </section>
+
+    ${packsSection(p.pack)}
     <p class="uc-more">Also for: ${PERSONAS.filter((x) => x !== p).map((x) => `<a href="/for/${x.slug}.html">${esc(x.title.replace("SnapScoreCard for ", ""))}</a>`).join(" · ")}</p>
   </main>
   ${footer}
@@ -301,6 +355,8 @@ function hubPage() {
         <span class="link">Read more →</span>
       </a>`).join("")}
     </div>
+
+    ${packsSection(null)}
   </main>
   ${footer}
 </body>

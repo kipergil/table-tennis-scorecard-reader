@@ -1073,8 +1073,16 @@ function openAccount() {
   $("#acctDialog").showModal();
 }
 
-/** Buy screen. `why`: buy (from a menu) · no_credits · sign_in (anonymous, out of free scans). */
-function openBuy(why = "buy") {
+// Who each pack suits, with the page that explains it.
+const PACK_FIT = {
+  starter: ["A captain's home season", "/for/captains.html"],
+  club: ["One tournament day", "/for/tournaments.html"],
+  season: ["A whole club, all season", "/for/clubs.html"],
+};
+
+/** Buy screen. `why`: buy (from a menu) · no_credits · sign_in (anonymous, out of free scans).
+ *  `pick`: a pack code to highlight (from a "Buy" link on the /for/ pages). */
+function openBuy(why = "buy", pick = null) {
   closeDialogs();
   const a = account;
   const signedOut = !a.signed_in;
@@ -1084,21 +1092,30 @@ function openBuy(why = "buy") {
     : "Each scan reads one scorecard photo. Scans never expire.";
   $("#buySignin").hidden = !signedOut;
   const off = a.payments === "off";
-  $("#packs").innerHTML = a.packages.map((p) => `
-    <div class="pack${p.badge === "Best value" ? " best" : ""}">
-      ${p.badge ? `<span class="pack-badge">${escapeHtml(p.badge)}</span>` : ""}
+  const chosen = pick && a.packages.some((p) => p.code === pick) ? pick : null;
+  const isBest = (p) => (chosen ? p.code === chosen : p.badge === "Best value");
+  $("#packs").innerHTML = a.packages.map((p) => {
+    const fit = PACK_FIT[p.code];
+    const badge = chosen === p.code ? "Your pick" : p.badge;
+    return `
+    <div class="pack${isBest(p) ? " best" : ""}">
+      ${badge ? `<span class="pack-badge">${escapeHtml(badge)}</span>` : ""}
       <b class="pack-name">${escapeHtml(p.name)}</b>
       <span class="pack-scans">${p.scans} scans</span>
       <span class="pack-price">${money(p.price_minor, p.currency)}</span>
       <span class="pack-per">${perScan(p.price_minor, p.scans, p.currency)}</span>
-      <button class="btn btn-small${p.badge === "Best value" ? "" : " btn-ghost"}" type="button" data-action="${signedOut ? "signUp" : "checkout"}" data-pack="${p.code}" ${off && !signedOut ? "disabled" : ""}>
-        ${signedOut ? "Sign up to buy" : off ? "Coming soon" : "Buy"}
+      ${fit ? `<a class="pack-fit" href="${fit[1]}" target="_blank" rel="noopener">${escapeHtml(fit[0])}</a>` : ""}
+      <button class="btn btn-small${isBest(p) ? "" : " btn-ghost"}" type="button" data-action="${signedOut ? "signUp" : "checkout"}" data-pack="${p.code}" ${off && !signedOut ? "disabled" : ""}>
+        ${signedOut ? "Sign up to buy" : off ? "Coming soon" : `Buy ${escapeHtml(p.name)}`}
       </button>
-    </div>`).join("");
+    </div>`;
+  }).join("");
   $("#buyNote").textContent = (a.payments === "test" ? "Test mode: no real money is taken. Pay with card 4242 4242 4242 4242, any future date and any CVC. " : "")
     + "Secure payment by Stripe. Scans never expire. All sales are final, except where the law says otherwise.";
   buyChosen = false;
   $("#buyDialog").showModal();
+  // Coming from a "Buy" link: bring the chosen pack into view (on phones the packs stack).
+  if (chosen) $("#packs .pack.best")?.scrollIntoView({ block: "center" });
   track(why === "buy" ? "buy_view" : "paywall_view", { detail: why });
 }
 // Closed without picking a pack or signing up: count it as a dismissal.
@@ -1114,8 +1131,10 @@ async function initAccount() {
   renderAccount();
   const params = new URLSearchParams(location.search);
   const result = params.get("checkout");
-  if (result) history.replaceState(null, "", location.pathname + location.hash);
+  const buy = params.get("buy"); // "Buy" links on the /for/ pages: /?buy=<pack code>
+  if (result || buy) history.replaceState(null, "", location.pathname + location.hash);
   await refreshAccount();
+  if (buy && account.billing) openBuy("buy", buy);
   if (result === "cancel") { toast("Checkout cancelled. No payment was taken."); track("checkout_cancel"); }
   if (result === "success" && params.get("session_id")) {
     toast("Confirming your payment…");

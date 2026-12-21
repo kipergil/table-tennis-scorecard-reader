@@ -1188,3 +1188,22 @@ a.btn { text-decoration: none; }
   .uc-steps td:last-child, .uc-steps th:last-child { display: none; }
   .uc-compare tbody th { width: auto; }
 }
+
+/* ---------- Buy scans: perks, who each pack suits ---------- */
+.buy-perks { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 9px; }
+.buy-perks li { position: relative; padding-left: 30px; line-height: 1.45; color: var(--muted); font-size: 14.5px; }
+.buy-perks li b { color: var(--text); }
+.buy-perks li::before { content: ""; position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%; background: var(--ball-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23ff7a1a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat; }
+.pack-fit { font-size: 12.5px; color: var(--accent-text); margin: -6px 0 12px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+a.pack-fit:hover { text-decoration-color: currentColor; }
+span.pack-fit { text-decoration: none; color: var(--muted); font-weight: 600; }
+.buy-fit { margin: 16px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.buy-fit a { color: var(--accent-text); }
+.uc-packs .packs { margin-top: 22px; }
+.uc-packs > p.muted { margin: 0; line-height: 1.55; max-width: 70ch; }
+.uc-packs .pack .btn { text-decoration: none; }
+.uc-packs .buy-note a { color: inherit; }
+@media (max-width: 560px) {
+  .pack { grid-template-areas: "name price" "scans per" "fit fit" "btn btn"; }
+  .pack-fit { grid-area: fit; margin: -4px 0 10px; }
+}
