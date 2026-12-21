@@ -1036,7 +1036,9 @@ a.btn { text-decoration: none; }
   .pending-actions .btn { flex: 1; justify-content: center; }
 }
 
-.buy-dialog, .acct-dialog { width: min(640px, 94vw); padding: 26px 24px 20px; position: relative; }
+/* No position override: a modal <dialog> is position: fixed, which keeps it centred on screen
+   wherever the page is scrolled (and still anchors the absolute close button). */
+.buy-dialog, .acct-dialog { width: min(640px, 94vw); padding: 26px 24px 20px; }
 .acct-dialog { width: min(420px, 94vw); }
 .buy-dialog h3, .acct-dialog h3 { font-size: 22px; margin: 0 0 6px; padding-right: 32px; overflow-wrap: anywhere; }
 .buy-dialog > p.muted { margin: 0 0 16px; line-height: 1.5; }
@@ -1081,7 +1083,7 @@ a.btn { text-decoration: none; }
 .acct-dialog h3.acct-email { font-size: 17px; font-weight: 700; }
 
 /* ---------- PDF page picker ---------- */
-.pdf-dialog { width: min(720px, 94vw); padding: 26px 24px 20px; position: relative; }
+.pdf-dialog { width: min(720px, 94vw); padding: 26px 24px 20px; }
 .pdf-dialog h3 { font-size: 22px; margin: 0 0 6px; padding-right: 32px; }
 .pdf-dialog > p.muted { margin: 0 0 14px; }
 .pdf-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
