@@ -87,6 +87,56 @@
       <p class="muted">No account needed for your first scans. Table tennis, padel and pickleball.</p>
       <a class="btn" href="/">Read a scorecard free</a>
     </section>
+
+    <section class="card uc-packs" aria-labelledby="packs-h">
+      <h2 id="packs-h">Pick a scan pack</h2>
+      <p class="muted">Start free: 3 scans on any device, plus 1 more when you create a free account. Then buy scans as you need them. One scan reads one scorecard, and everything else is free: checking, images, public links and PDFs.</p>
+      <div class="packs">
+        <div class="pack" data-pack="starter">
+          
+          <b class="pack-name">Starter</b>
+          <span class="pack-scans">20 scans</span>
+          <span class="pack-price">£2.99</span>
+          <span class="pack-per">15p per scan</span>
+          <span class="pack-fit">A captain's home season</span>
+          <a class="btn btn-small btn-ghost" href="/?buy=starter">Buy Starter</a>
+        </div>
+        <div class="pack" data-pack="club">
+          <span class="pack-badge">Popular</span>
+          <b class="pack-name">Club</b>
+          <span class="pack-scans">60 scans</span>
+          <span class="pack-price">£6.99</span>
+          <span class="pack-per">12p per scan</span>
+          <span class="pack-fit">One tournament day</span>
+          <a class="btn btn-small btn-ghost" href="/?buy=club">Buy Club</a>
+        </div>
+        <div class="pack best" data-pack="season">
+          <span class="pack-badge">Recommended</span>
+          <b class="pack-name">Season</b>
+          <span class="pack-scans">200 scans</span>
+          <span class="pack-price">£17.99</span>
+          <span class="pack-per">9p per scan</span>
+          <span class="pack-fit">A whole club, all season</span>
+          <a class="btn btn-small" href="/?buy=season">Buy Season</a>
+        </div>
+      </div>
+      <p class="buy-note">Secure payment by Stripe. Scans never expire, and a read that fails isn't charged. All sales are final, except where the law says otherwise. <a href="/terms.html">Terms</a></p>
+    </section>
+    <script>
+      // Keep prices in step with what's on sale (falls back to the built-in prices).
+      fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((d) => {
+        (d && d.packages || []).forEach((k) => {
+          const el = document.querySelector('.uc-packs [data-pack="' + k.code + '"]');
+          if (!el) return;
+          const cur = (k.currency || "gbp").toUpperCase();
+          const fmt = (m) => new Intl.NumberFormat("en-GB", { style: "currency", currency: cur }).format(m / 100);
+          el.querySelector(".pack-scans").textContent = k.scans + " scans";
+          el.querySelector(".pack-price").textContent = fmt(k.price_minor);
+          const per = k.price_minor / k.scans;
+          el.querySelector(".pack-per").textContent = (cur === "GBP" && per < 100 ? Math.round(per) + "p" : fmt(Math.round(per))) + " per scan";
+        });
+      }).catch(() => {});
+    </script>
     <p class="uc-more">Also for: <a href="/for/tournaments.html">tournament organisers</a> · <a href="/for/captains.html">team captains</a></p>
   </main>
   <footer class="site-footer">
