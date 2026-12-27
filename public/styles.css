@@ -1207,3 +1207,12 @@ span.pack-fit { text-decoration: none; color: var(--muted); font-weight: 600; }
   .pack { grid-template-areas: "name price" "scans per" "fit fit" "btn btn"; }
   .pack-fit { grid-area: fit; margin: -4px 0 10px; }
 }
+
+/* ---------- More tools page ---------- */
+.uc-tool { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+.uc-tool:hover { border-color: var(--ball); transform: translateY(-2px); }
+.uc-tool-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.uc-tool-head b { font-size: 1.05rem; }
+.uc-tag { font-size: 11px; font-weight: 800; letter-spacing: .03em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); }
+.uc-tool-desc { color: var(--muted); line-height: 1.5; font-size: .95rem; }
+.uc-tool-link { margin-top: auto; padding-top: 4px; color: var(--accent-text); font-weight: 600; font-size: .9rem; font-family: var(--mono); }

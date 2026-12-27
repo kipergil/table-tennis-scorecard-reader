@@ -22,6 +22,19 @@ const PACKS = [
 const gbp = (minor) => `£${(minor / 100).toFixed(2)}`;
 const perScan = (minor, scans) => { const p = minor / scans; return p < 100 ? `${Math.round(p)}p per scan` : `${gbp(Math.round(p))} per scan`; };
 
+// Other table tennis sites by the same maker, shown on /tools.html.
+const TOOLS = [
+  { group: "Play & improve", name: "TT Bench", url: "https://table-tennis-bench.vercel.app/", desc: "Search, filter and compare rubbers, blades, bats, tables, balls and robots, with photos, review videos and places to buy." },
+  { group: "Play & improve", name: "Table Tennis Camps", url: "https://www.tabletenniscamps.com/", desc: "Every upcoming table tennis camp in one place: holiday, adult, high-performance and residential camps and clinics, updated weekly." },
+  { group: "Play & improve", name: "RallyTrack", tag: "Prototype", url: "https://table-tennis-rally-track.vercel.app/", desc: "Match analysis from one phone camera: rallies, shots per player, estimated shot speeds and landing spots. Video stays on your device." },
+  { group: "Umpires & organisers", name: "TT Umpire Study", url: "https://table-tennis-umpire-study.vercel.app/", desc: "Learn the Laws of Table Tennis with flashcards, practice tests and a doubles serving-order trainer, for umpires and players." },
+  { group: "Umpires & organisers", name: "TT Umpire Scoreboard", url: "https://table-tennis-scoreboard-zeta.vercel.app/", desc: "An offline scoreboard for umpires: scores, service order, timers, cards and match history." },
+  { group: "Umpires & organisers", name: "Tournament desk", url: "https://tt-batts-tournament.vercel.app/", desc: "Run a tournament from one laptop: entries, draws, check-in, scores, knockouts, prizes and printouts. Pairs well with SnapScoreCard for the match cards." },
+  { group: "Find & explore", name: "Table Tennis Tools", url: "https://table-tennis-tools.vercel.app/", desc: "The hub for all of these free tools, with club fixture calendars." },
+  { group: "Find & explore", name: "Awesome Table Tennis", url: "https://awesome-table-tennis.vercel.app/", desc: "A curated directory of the best table tennis content, creators, communities, gear resources and places to play." },
+  { group: "Find & explore", name: "Masa Tenisi Türkiye", tag: "Türkçe", url: "https://masatenisi-turkiye.vercel.app/", desc: "Where to play in Turkey: clubs, halls, council facilities, cafés and coaches across all 81 provinces, with a map." },
+];
+
 const PERSONAS = [
   {
     slug: "clubs",
@@ -199,7 +212,10 @@ const topbar = (active) => `<header class="topbar">
     </nav>
   </header>`;
 
-export const FOOTER_LINKS = PERSONAS.map((p) => `<a class="link" href="/for/${p.slug}.html">For ${p.nav.toLowerCase()}</a>`).join("\n        ");
+export const FOOTER_LINKS = [
+  ...PERSONAS.map((p) => `<a class="link" href="/for/${p.slug}.html">For ${p.nav.toLowerCase()}</a>`),
+  `<a class="link" href="/tools.html">More table tennis tools</a>`,
+].join("\n        ");
 
 const footer = `<footer class="site-footer">
     <div class="sf-inner">
@@ -336,6 +352,41 @@ function personaPage(p) {
 `;
 }
 
+function toolsPage() {
+  const url = `${ORIGIN}/tools.html`;
+  const host = (u) => new URL(u).host.replace(/^www\./, "");
+  const groups = [...new Set(TOOLS.map((t) => t.group))];
+  return `${head({ title: "More table tennis tools from the maker of SnapScoreCard", description: "Free table tennis sites from the maker of SnapScoreCard: equipment benchmark, camp finder, umpire study and scoreboard, tournament desk, match analysis and more.", url })}
+<body class="uc-page">
+  ${topbar("")}
+  <main class="uc-main">
+    <section class="uc-hero">
+      <p class="eyebrow">More table tennis tools</p>
+      <h1>From the maker of SnapScoreCard</h1>
+      <p class="lede">SnapScoreCard is one of a family of table tennis sites. Here are the others, for players, umpires, coaches and organisers.</p>
+    </section>
+    ${groups.map((g) => `<section aria-labelledby="g-${g.replace(/\W+/g, "-").toLowerCase()}">
+      <h2 class="uc-h2" id="g-${g.replace(/\W+/g, "-").toLowerCase()}">${esc(g)}</h2>
+      <div class="uc-grid">${TOOLS.filter((t) => t.group === g).map((t) => `
+        <a class="card uc-tool" href="${t.url}" target="_blank" rel="noopener">
+          <span class="uc-tool-head"><b>${esc(t.name)}</b>${t.tag ? `<span class="uc-tag">${esc(t.tag)}</span>` : ""}</span>
+          <span class="uc-tool-desc">${esc(t.desc)}</span>
+          <span class="uc-tool-link">${esc(host(t.url))} ↗</span>
+        </a>`).join("")}
+      </div>
+    </section>`).join("\n    ")}
+    <section class="uc-final card">
+      <h2>Got a scorecard to hand?</h2>
+      <p class="muted">Snap it and get the results, an Instagram image and a shareable link in about a minute.</p>
+      <a class="btn" href="/">Read a scorecard free</a>
+    </section>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
 function hubPage() {
   const url = `${ORIGIN}/for/`;
   return `${head({ title: "Who SnapScoreCard is for: clubs, tournaments and captains", description: "How clubs, tournament organisers and team captains use SnapScoreCard to turn paper scorecards into results, images and links in minutes.", url })}
@@ -367,11 +418,12 @@ function hubPage() {
 fs.mkdirSync(path.join(ROOT, "for"), { recursive: true });
 for (const p of PERSONAS) fs.writeFileSync(path.join(ROOT, "for", `${p.slug}.html`), personaPage(p));
 fs.writeFileSync(path.join(ROOT, "for", "index.html"), hubPage());
+fs.writeFileSync(path.join(ROOT, "tools.html"), toolsPage());
 
-const urls = ["/", "/for/", ...PERSONAS.map((p) => `/for/${p.slug}.html`), "/terms.html"];
+const urls = ["/", "/for/", ...PERSONAS.map((p) => `/for/${p.slug}.html`), "/tools.html", "/terms.html"];
 fs.writeFileSync(
   path.join(ROOT, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}\n</urlset>\n`
 );
 fs.writeFileSync(path.join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
-console.log("wrote", PERSONAS.length + 1, "pages, sitemap.xml, robots.txt");
+console.log("wrote", PERSONAS.length + 2, "pages, sitemap.xml, robots.txt");
