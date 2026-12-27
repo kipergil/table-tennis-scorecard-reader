@@ -1209,10 +1209,32 @@ span.pack-fit { text-decoration: none; color: var(--muted); font-weight: 600; }
 }
 
 /* ---------- More tools page ---------- */
-.uc-tool { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
-.uc-tool:hover { border-color: var(--ball); transform: translateY(-2px); }
-.uc-tool-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.uc-tool-head b { font-size: 1.05rem; }
-.uc-tag { font-size: 11px; font-weight: 800; letter-spacing: .03em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); }
-.uc-tool-desc { color: var(--muted); line-height: 1.5; font-size: .95rem; }
-.uc-tool-link { margin-top: auto; padding-top: 4px; color: var(--accent-text); font-weight: 600; font-size: .9rem; font-family: var(--mono); }
+.uc-tools .uc-hero .btn { margin-bottom: 18px; }
+.tool-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); margin: 8px 0 28px; }
+.tool-card { display: flex; flex-direction: column; padding: 0; margin: 0; overflow: hidden; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.tool-card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+.tool-shot { display: block; aspect-ratio: 640 / 430; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.tool-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; transition: transform .3s; }
+.tool-card:hover .tool-shot img { transform: scale(1.03); }
+.tool-body { padding: 16px 18px 6px; flex: 1; }
+.tool-body h2 { font-size: 1.15rem; margin: 10px 0 6px; }
+.tool-body p { color: var(--muted); line-height: 1.5; font-size: .95rem; margin: 0; }
+.tool-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.tool-badge { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+.tool-badge.is-accent { background: var(--ball); color: #1a1205; border-color: transparent; }
+.tool-badge.is-plain { text-transform: none; letter-spacing: 0; color: var(--muted); background: transparent; }
+.tool-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 16px; }
+.tool-host { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-foot .btn { flex: none; }
+@media (min-width: 900px) {
+  .tool-featured { grid-column: 1 / -1; flex-direction: row; }
+  .tool-featured .tool-shot { flex: 0 0 52%; border-bottom: 0; border-right: 1px solid var(--line); }
+  .tool-featured .tool-body { padding: 28px 28px 8px; align-self: center; flex: 1; }
+  .tool-featured .tool-body h2 { font-size: 1.6rem; }
+  .tool-featured { position: relative; }
+  .tool-featured .tool-foot { position: absolute; right: 0; bottom: 0; width: 48%; padding: 0 28px 24px; }
+}
+.tools-more { text-align: center; padding: 28px 20px; }
+.tools-more h2 { margin: 0 0 6px; }
+.tools-more .btn { margin-top: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
