@@ -22,16 +22,18 @@ const PACKS = [
 const gbp = (minor) => `£${(minor / 100).toFixed(2)}`;
 const perScan = (minor, scans) => { const p = minor / scans; return p < 100 ? `${Math.round(p)}p per scan` : `${gbp(Math.round(p))} per scan`; };
 
-// Other table tennis sites by the same maker, shown on /tools.html.
+// Other table tennis sites by the same maker, shown on /tools.html (same order as TT Bench's tools page).
+const ALL_TOOLS = "https://kipergil.github.io/tools/";
 const TOOLS = [
-  { group: "Play & improve", name: "TT Bench", url: "https://table-tennis-bench.vercel.app/", desc: "Search, filter and compare rubbers, blades, bats, tables, balls and robots, with photos, review videos and places to buy." },
-  { group: "Play & improve", name: "Table Tennis Camps", url: "https://www.tabletenniscamps.com/", desc: "Every upcoming table tennis camp in one place: holiday, adult, high-performance and residential camps and clinics, updated weekly." },
-  { group: "Umpires & organisers", name: "TT Umpire Study", url: "https://table-tennis-umpire-study.vercel.app/", desc: "Learn the Laws of Table Tennis with flashcards, practice tests and a doubles serving-order trainer, for umpires and players." },
-  { group: "Umpires & organisers", name: "TT Umpire Scoreboard", url: "https://table-tennis-scoreboard-zeta.vercel.app/", desc: "An offline scoreboard for umpires: scores, service order, timers, cards and match history." },
-  { group: "Umpires & organisers", name: "Tournament desk", url: "https://tt-batts-tournament.vercel.app/", desc: "Run a tournament from one laptop: entries, draws, check-in, scores, knockouts, prizes and printouts. Pairs well with SnapScoreCard for the match cards." },
-  { group: "Find & explore", name: "Table Tennis Tools", url: "https://table-tennis-tools.vercel.app/", desc: "The hub for all of these free tools, with club fixture calendars." },
-  { group: "Find & explore", name: "Awesome Table Tennis", url: "https://awesome-table-tennis.vercel.app/", desc: "A curated directory of the best table tennis content, creators, communities, gear resources and places to play." },
-  { group: "Find & explore", name: "Masa Tenisi Türkiye", tag: "Türkçe", url: "https://masatenisi-turkiye.vercel.app/", desc: "Where to play in Turkey: clubs, halls, council facilities, cafés and coaches across all 81 provinces, with a map." },
+  { featured: true, badge: "Start here", name: "Table Tennis Tools", img: "table-tennis-tools", url: "https://table-tennis-tools.vercel.app/", desc: "The home page for all these table tennis apps, from scorecards to umpiring to gear, in one place." },
+  { badge: "Gear", name: "TT Bench", img: "tt-bench", url: "https://table-tennis-bench.vercel.app/", desc: "Search, filter and compare rubbers, blades, bats, tables, balls and robots, with photos, review videos and places to buy." },
+  { badge: "Umpiring", name: "TT Scoreboard", img: "tt-scoreboard", url: "https://table-tennis-scoreboard-zeta.vercel.app/", desc: "A digital scoreboard for umpires that works offline: score, serving order, timers, cards and the full match history." },
+  { badge: "Umpiring", name: "TT Umpire Study", img: "tt-umpire-study", url: "https://table-tennis-umpire-study.vercel.app/", desc: "Learn the ITTF laws like an umpire, with daily flashcards that repeat what you miss, practice tests and a doubles serving-order trainer." },
+  { badge: "Tournaments", name: "Tournament desk", img: "tournament-desk", url: "https://tt-batts-tournament.vercel.app/", desc: "Run a tournament from one laptop: entries, draws, check-in, scores, knockouts, prizes and printouts." },
+  { badge: "Training", name: "Table Tennis Camps", img: "table-tennis-camps", url: "https://www.tabletenniscamps.com/", desc: "Table tennis camps around the world, refreshed every week: holiday, adult, high-performance and residential." },
+  { badge: "Places to play", name: "TT Venues", img: "tt-venues", url: "https://maps.app.goo.gl/BXR7gQ7UMRn5Qdc67", host: "Google Maps list", open: "Open map", desc: "36 table tennis clubs, centres and ping-pong bars around the UK, mostly in and around London, on a shared Google Maps list." },
+  { badge: "Directory", name: "Awesome Table Tennis", img: "awesome-table-tennis", url: "https://awesome-table-tennis.vercel.app/", desc: "A hand-picked directory of table tennis creators, pro players, courses, gear reviews, communities and places to play." },
+  { badge: "Places to play", name: "Masa Tenisi Türkiye", tag: "Türkçe", img: "masatenisi-turkiye", url: "https://masatenisi-turkiye.vercel.app/", desc: "Where to play in Turkey: clubs, halls, council facilities, cafés and coaches across all 81 provinces, with a map." },
 ];
 
 const PERSONAS = [
@@ -214,6 +216,7 @@ const topbar = (active) => `<header class="topbar">
 export const FOOTER_LINKS = [
   ...PERSONAS.map((p) => `<a class="link" href="/for/${p.slug}.html">For ${p.nav.toLowerCase()}</a>`),
   `<a class="link" href="/tools.html">More table tennis tools</a>`,
+  `<a class="link" href="${ALL_TOOLS}" target="_blank" rel="noopener">All my tools</a>`,
 ].join("\n        ");
 
 const footer = `<footer class="site-footer">
@@ -354,30 +357,36 @@ function personaPage(p) {
 function toolsPage() {
   const url = `${ORIGIN}/tools.html`;
   const host = (u) => new URL(u).host.replace(/^www\./, "");
-  const groups = [...new Set(TOOLS.map((t) => t.group))];
-  return `${head({ title: "More table tennis tools from the maker of SnapScoreCard", description: "Free table tennis sites from the maker of SnapScoreCard: equipment benchmark, camp finder, umpire study and scoreboard, tournament desk, match analysis and more.", url })}
+  const card = (t) => `
+      <article class="card tool-card${t.featured ? " tool-featured" : ""}">
+        <a class="tool-shot" href="${t.url}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/img/tools/${t.img}.jpg" alt="" width="640" height="430" loading="lazy">
+        </a>
+        <div class="tool-body">
+          <span class="tool-badges"><span class="tool-badge${t.featured ? " is-accent" : ""}">${esc(t.badge)}</span>${t.tag ? `<span class="tool-badge is-plain">${esc(t.tag)}</span>` : ""}</span>
+          <h2>${esc(t.name)}</h2>
+          <p>${esc(t.desc)}</p>
+        </div>
+        <div class="tool-foot">
+          <span class="tool-host">${esc(t.host || host(t.url))}</span>
+          <a class="btn btn-small" href="${t.url}" target="_blank" rel="noopener">${esc(t.open || "Open")}<span class="sr-only"> ${esc(t.name)}</span></a>
+        </div>
+      </article>`;
+  return `${head({ title: "More table tennis tools from the maker of SnapScoreCard", description: "Free table tennis apps from the maker of SnapScoreCard: umpire scoreboard and study app, equipment benchmark, tournament desk, camp finder and places to play.", url })}
 <body class="uc-page">
   ${topbar("")}
-  <main class="uc-main">
+  <main class="uc-main uc-tools">
     <section class="uc-hero">
-      <p class="eyebrow">More table tennis tools</p>
-      <h1>From the maker of SnapScoreCard</h1>
-      <p class="lede">SnapScoreCard is one of a family of table tennis sites. Here are the others, for players, umpires, coaches and organisers.</p>
+      <a class="btn btn-ghost btn-small" href="/">← Back to SnapScoreCard</a>
+      <h1>More table tennis tools</h1>
+      <p class="lede">SnapScoreCard is one of a family of table tennis apps built for a league, club mates and anyone who plays. Most are free and none have ads. Pick the one you need.</p>
     </section>
-    ${groups.map((g) => `<section aria-labelledby="g-${g.replace(/\W+/g, "-").toLowerCase()}">
-      <h2 class="uc-h2" id="g-${g.replace(/\W+/g, "-").toLowerCase()}">${esc(g)}</h2>
-      <div class="uc-grid">${TOOLS.filter((t) => t.group === g).map((t) => `
-        <a class="card uc-tool" href="${t.url}" target="_blank" rel="noopener">
-          <span class="uc-tool-head"><b>${esc(t.name)}</b>${t.tag ? `<span class="uc-tag">${esc(t.tag)}</span>` : ""}</span>
-          <span class="uc-tool-desc">${esc(t.desc)}</span>
-          <span class="uc-tool-link">${esc(host(t.url))} ↗</span>
-        </a>`).join("")}
-      </div>
-    </section>`).join("\n    ")}
-    <section class="uc-final card">
-      <h2>Got a scorecard to hand?</h2>
-      <p class="muted">Snap it and get the results, an Instagram image and a shareable link in about a minute.</p>
-      <a class="btn" href="/">Read a scorecard free</a>
+    <section class="tool-grid" aria-label="Table tennis tools">${TOOLS.map(card).join("")}
+    </section>
+    <section class="tools-more card">
+      <h2>Not only table tennis</h2>
+      <p class="muted">See every tool from the same maker, from London trip planning to community directories, in one place.</p>
+      <a class="btn btn-ghost" href="${ALL_TOOLS}" target="_blank" rel="noopener">All my tools ↗</a>
     </section>
   </main>
   ${footer}
