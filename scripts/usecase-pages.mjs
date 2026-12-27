@@ -26,7 +26,6 @@ const perScan = (minor, scans) => { const p = minor / scans; return p < 100 ? `$
 const TOOLS = [
   { group: "Play & improve", name: "TT Bench", url: "https://table-tennis-bench.vercel.app/", desc: "Search, filter and compare rubbers, blades, bats, tables, balls and robots, with photos, review videos and places to buy." },
   { group: "Play & improve", name: "Table Tennis Camps", url: "https://www.tabletenniscamps.com/", desc: "Every upcoming table tennis camp in one place: holiday, adult, high-performance and residential camps and clinics, updated weekly." },
-  { group: "Play & improve", name: "RallyTrack", tag: "Prototype", url: "https://table-tennis-rally-track.vercel.app/", desc: "Match analysis from one phone camera: rallies, shots per player, estimated shot speeds and landing spots. Video stays on your device." },
   { group: "Umpires & organisers", name: "TT Umpire Study", url: "https://table-tennis-umpire-study.vercel.app/", desc: "Learn the Laws of Table Tennis with flashcards, practice tests and a doubles serving-order trainer, for umpires and players." },
   { group: "Umpires & organisers", name: "TT Umpire Scoreboard", url: "https://table-tennis-scoreboard-zeta.vercel.app/", desc: "An offline scoreboard for umpires: scores, service order, timers, cards and match history." },
   { group: "Umpires & organisers", name: "Tournament desk", url: "https://tt-batts-tournament.vercel.app/", desc: "Run a tournament from one laptop: entries, draws, check-in, scores, knockouts, prizes and printouts. Pairs well with SnapScoreCard for the match cards." },
