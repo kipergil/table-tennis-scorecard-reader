@@ -7,7 +7,7 @@ import { listCards, getCard, saveCard, deleteCard, clearCards } from "./js/store
 import { initThemeToggle } from "./js/theme.js";
 import { sportIconSvg } from "./js/icons.js";
 import { isPdf, openPdf, MAX_PDF_PAGES, MAX_PAGES } from "./js/pdf.js";
-import { account, applyAccount, authHeaders, confirmCheckout, money, onAccountChange, perScan, refreshAccount, signIn, signOut, startCheckout, track } from "./js/account.js";
+import { account, applyAccount, authHeaders, confirmCheckout, money, onAccountChange, perScan, refreshAccount, signIn, signOut, startCheckout, count, track } from "./js/account.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -202,6 +202,7 @@ async function callExtract(pages) {
     throw Object.assign(new Error(msg), { status: res.status, code: body.code });
   }
   if (body.account) applyAccount(body.account);
+  count("scan_done", { sport: body.data?.sport });
   return normalize(body.data);
 }
 
@@ -1139,6 +1140,7 @@ async function initAccount() {
   if (result === "success" && params.get("session_id")) {
     toast("Confirming your payment…");
     const out = await confirmCheckout(params.get("session_id"));
+    if (out?.status === "paid") count("purchase", { detail: account.payments });
     if (out?.status === "paid") toast(`Payment received. ${plural(out.scans, "scan")} added to your account.`);
     else if (out?.status === "pending") toast("Payment is still processing. Your scans will appear shortly.");
     else toast("We couldn't confirm that payment. If you were charged, use Send feedback and we'll sort it out.", true);

@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- Umami: page views only. data-exclude-hash keeps #/card/<id> routes out of the recorded URL;
-       the hook drops custom events (such as the feedback widget's "feedback-sent"). -->
-  <script>function snapUmami(type, p) { return p && p.name ? false : p; }</script>
+  <!-- Umami: page views and counts of key actions. data-exclude-hash keeps #/card/<id> routes out of the recorded URL;
+       the hook lets through only the fixed event names sent by count() in js/account.js. -->
+  <script>function snapUmami(type, p) { return p && p.name && !/^(paywall_view|paywall_dismiss|limit_hit|signin_prompt|signup_prompt|buy_view|checkout_start|checkout_cancel|sample_open|check_done|export|social_download|social_share|link_create|link_update|link_delete|invite_share|card_discard|pdf_import|scan_done|sign_up|purchase)$/.test(p.name) ? false : p; }</script>
   <script async src="https://umami-kips-u25134.vm.elestio.app/script.js" data-website-id="c4026c4d-736a-468d-b48f-1e8fe5997ff5" data-domains="www.snapscorecard.xyz,snapscorecard.xyz" data-exclude-hash="true" data-before-send="snapUmami"></script>
   <!-- Feedback widget (kipergil.github.io/feedback): messages go to the Directus "feedback" collection. -->
   <script defer src="https://kipergil.github.io/feedback/feedback.js?v=1" data-endpoint="https://directus-kips-u25134.vm.elestio.app" data-app="SnapScoreCard"></script>
