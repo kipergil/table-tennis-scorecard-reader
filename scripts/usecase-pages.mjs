@@ -197,7 +197,7 @@ const head = ({ title, description, url }) => `<!doctype html>
   <link rel="stylesheet" href="/styles.css" />
   <!-- Umami: page views only; the hook drops custom events. -->
   <script>function snapUmami(type, p) { return p && p.name ? false : p; }</script>
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="f33b4fac-3965-42f0-a2a4-127078915a5d" data-domains="www.snapscorecard.xyz,snapscorecard.xyz" data-exclude-hash="true" data-before-send="snapUmami"></script>
+  <script async src="https://umami-kips-u25134.vm.elestio.app/script.js" data-website-id="c4026c4d-736a-468d-b48f-1e8fe5997ff5" data-domains="www.snapscorecard.xyz,snapscorecard.xyz" data-exclude-hash="true" data-before-send="snapUmami"></script>
   <script defer src="https://kipergil.github.io/feedback/feedback.js?v=1" data-endpoint="https://directus-kips-u25134.vm.elestio.app" data-app="SnapScoreCard"></script>
 </head>`;
 
