@@ -16,11 +16,6 @@
        the hook drops custom events (such as the feedback widget's "feedback-sent"). -->
   <script>function snapUmami(type, p) { return p && p.name ? false : p; }</script>
   <script async src="https://umami-kips-u25134.vm.elestio.app/script.js" data-website-id="c4026c4d-736a-468d-b48f-1e8fe5997ff5" data-domains="www.snapscorecard.xyz,snapscorecard.xyz" data-exclude-hash="true" data-before-send="snapUmami"></script>
-  <!-- Vercel Web Analytics -->
-  <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  </script>
-  <script defer src="/_vercel/insights/script.js"></script>
   <!-- Feedback widget (kipergil.github.io/feedback): messages go to the Directus "feedback" collection. -->
   <script defer src="https://kipergil.github.io/feedback/feedback.js?v=1" data-endpoint="https://directus-kips-u25134.vm.elestio.app" data-app="SnapScoreCard"></script>
 </head>
