@@ -47,10 +47,35 @@ try {
 } catch { /* storage blocked */ }
 
 /**
+ * Counts an action anonymously in our own Umami: a fixed name plus short labels, nothing about who
+ * did it. New names must also be added to the snapUmami allowlist in index.html.
+ */
+export function count(name, labels = {}) {
+  const data = Object.fromEntries(Object.entries(labels).filter(([, v]) => typeof v === "string" && /^[\w.\-+]{1,32}$/.test(v)));
+  let tries = 0;
+  const send = () => {
+    if (window.umami) {
+      try { window.umami.track((d) => ({ ...d, url: location.pathname, title: "SnapScoreCard", referrer: "", name, data })); } catch { /* optional */ }
+    } else if (++tries < 20) setTimeout(send, 500);
+  };
+  send();
+}
+
+const isReload = () => performance.getEntriesByType?.("navigation")[0]?.type === "reload";
+let signUpCounted = false;
+/** A new member's first arrival: the account was made in the last two minutes. */
+function countSignUp(user) {
+  if (signUpCounted || !user?.createdAt || Date.now() - Number(user.createdAt) > 120000 || isReload()) return;
+  signUpCounted = true;
+  count("sign_up");
+}
+
+/**
  * Logs a product event (fixed labels only: never names, scores or photos). Fire-and-forget.
  * `sport` is a sport id, `detail` a short label such as an export format or pack code.
  */
 export function track(type, { sport, detail } = {}) {
+  count(type, { sport, detail });
   if (!account.billing) return;
   authHeaders()
     .then((h) => fetch("api/events", {
@@ -126,11 +151,13 @@ function loadClerk(pk) {
     });
     account.clerk = clerk;
     let lastUser = clerk.user?.id || null;
+    countSignUp(clerk.user);
     if (lastUser) refreshAccount();
     clerk.addListener(({ user }) => {
       const id = user?.id || null;
       if (id === lastUser) return;
       lastUser = id;
+      countSignUp(user);
       refreshAccount();
     });
     return clerk;
