@@ -35,7 +35,7 @@
         }
       ],
       "destination": "https://www.snapscorecard.xyz/",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/:path((?!api/).+)",
@@ -46,7 +46,7 @@
         }
       ],
       "destination": "https://www.snapscorecard.xyz/:path",
-      "permanent": false
+      "permanent": true
     }
   ],
   "rewrites": [

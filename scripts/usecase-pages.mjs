@@ -1,6 +1,7 @@
 // Generates the "who it's for" pages (public/for/*.html), robots.txt and sitemap.xml.
 // Run after editing the content below:  node scripts/usecase-pages.mjs
 // Times are typical estimates for doing each step by hand; the pages say so.
+import { execFileSync } from "node:child_process";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -42,8 +43,8 @@ const PERSONAS = [
     nav: "Clubs",
     pack: "season",
     title: "SnapScoreCard for clubs",
-    metaTitle: "SnapScoreCard for clubs: results online in minutes, not hours",
-    description: "Club owners and secretaries: turn every team's paper scorecard into a checked digital result, a social post and a shareable link in about 5 minutes per fixture.",
+    metaTitle: "League Results Online in Minutes: SnapScoreCard for Clubs",
+    description: "Club secretaries: turn every team's paper scorecard into a checked result, a social post and a shareable link in about 5 minutes per fixture.",
     eyebrow: "For club owners & secretaries",
     h1: "Every team's result posted the same evening, without the Sunday-night typing",
     lede: "You run several teams across table tennis, padel or pickleball leagues. The results arrive as photos of paper cards in five WhatsApp chats, and turning them into something members and sponsors see takes hours every week. SnapScoreCard does the typing, the graphic and the link for you.",
@@ -89,7 +90,7 @@ const PERSONAS = [
     nav: "Tournaments",
     pack: "club",
     title: "SnapScoreCard for tournament organisers",
-    metaTitle: "SnapScoreCard for tournaments: results captured as the cards come in",
+    metaTitle: "Tournament Results From Paper Match Cards | SnapScoreCard",
     description: "Tournament and event organisers: capture every match card as it is handed in, publish results the same day and post the final in seconds.",
     eyebrow: "For tournament & event organisers",
     h1: "Results captured as the cards come in, published before everyone has left",
@@ -135,7 +136,7 @@ const PERSONAS = [
     nav: "Captains",
     pack: "starter",
     title: "SnapScoreCard for team captains",
-    metaTitle: "SnapScoreCard for team captains: the result sent before you've packed your bat",
+    metaTitle: "Send the Match Result Fast: SnapScoreCard for Captains",
     description: "Team captains and players: snap the card after the match, send the result to the league secretary and the team chat, and post it, in about 2 minutes.",
     eyebrow: "For team captains & players",
     h1: "The result sent before you've packed your bag",
@@ -175,7 +176,29 @@ const PERSONAS = [
   },
 ];
 
-const head = ({ title, description, url }) => `<!doctype html>
+// Social, icon and manifest tags shared by every static page (also copied into public/index.html and terms.html).
+export const SHARE_TAGS = (title, description) => `  <meta property="og:image" content="${ORIGIN}/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SnapScoreCard: snap the scorecard, share the result" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${esc(title)}" />
+  <meta name="twitter:description" content="${esc(description)}" />
+  <meta name="twitter:image" content="${ORIGIN}/og-image.jpg" />`;
+const ICON_TAGS = `  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />`;
+const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+
+// Visible breadcrumb trail plus matching BreadcrumbList markup. items: [[name, url], ...]; the last is the current page.
+const crumbs = (items) => `<nav class="uc-crumbs" aria-label="Breadcrumb"><ol>${items.map(([n, u], i) =>
+  i === items.length - 1 ? `<li aria-current="page">${esc(n)}</li>` : `<li><a href="${u.replace(ORIGIN, "") || "/"}">${esc(n)}</a></li>`).join("")}</ol></nav>
+  ${jsonLd({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) })}`;
+const HOME = ["SnapScoreCard", `${ORIGIN}/`];
+const FOR = ["Who it's for", `${ORIGIN}/for/`];
+
+const head = ({ title, description, url, ld }) => `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -188,13 +211,13 @@ const head = ({ title, description, url }) => `<!doctype html>
   <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:url" content="${url}" />
+${SHARE_TAGS(title, description)}
   <meta name="theme-color" content="#0b1a2e" />
   <script>try{var t=localStorage.getItem("rallysheet.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+${ICON_TAGS}
+  <link rel="preload" href="/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/styles.css" />
+  ${ld ? jsonLd(ld) : ""}
   <!-- Umami: page views only; the hook drops custom events. -->
   <script>function snapUmami(type, p) { return p && p.name ? false : p; }</script>
   <script async src="https://umami-kips-u25134.vm.elestio.app/script.js" data-website-id="c4026c4d-736a-468d-b48f-1e8fe5997ff5" data-domains="www.snapscorecard.xyz,snapscorecard.xyz" data-exclude-hash="true" data-before-send="snapUmami"></script>
@@ -302,10 +325,11 @@ function packsSection(rec) {
 
 function personaPage(p) {
   const url = `${ORIGIN}/for/${p.slug}.html`;
-  return `${head({ title: p.metaTitle, description: p.description, url })}
+  return `${head({ title: p.metaTitle, description: p.description, url, ld: { "@context": "https://schema.org", "@type": "WebPage", name: p.metaTitle, description: p.description, url, inLanguage: "en", isPartOf: { "@id": `${ORIGIN}/#website` } } })}
 <body class="uc-page">
   ${topbar(p.slug)}
   <main class="uc-main">
+    ${crumbs([HOME, FOR, [`For ${p.nav.toLowerCase()}`, url]])}
     <section class="uc-hero">
       <p class="eyebrow">${esc(p.eyebrow)}</p>
       <h1>${esc(p.h1)}</h1>
@@ -372,10 +396,12 @@ function toolsPage() {
           <a class="btn btn-small" href="${t.url}" target="_blank" rel="noopener">${esc(t.open || "Open")}<span class="sr-only"> ${esc(t.name)}</span></a>
         </div>
       </article>`;
-  return `${head({ title: "More table tennis tools from the maker of SnapScoreCard", description: "Free table tennis apps from the maker of SnapScoreCard: umpire scoreboard and study app, equipment benchmark, tournament desk, camp finder and places to play.", url })}
+  return `${head({ title: "More table tennis tools from the maker of SnapScoreCard", description: "Free table tennis apps from the maker of SnapScoreCard: umpire scoreboard and study app, gear benchmark, tournament desk, camp finder and places to play.", url, ld: { "@context": "https://schema.org", "@type": "CollectionPage", name: "More table tennis tools", url, inLanguage: "en", isPartOf: { "@id": `${ORIGIN}/#website` },
+    mainEntity: { "@type": "ItemList", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: t.url })) } } })}
 <body class="uc-page">
   ${topbar("")}
   <main class="uc-main uc-tools">
+    ${crumbs([HOME, ["More table tennis tools", url]])}
     <section class="uc-hero">
       <a class="btn btn-ghost btn-small" href="/">← Back to SnapScoreCard</a>
       <h1>More table tennis tools</h1>
@@ -397,10 +423,12 @@ function toolsPage() {
 
 function hubPage() {
   const url = `${ORIGIN}/for/`;
-  return `${head({ title: "Who SnapScoreCard is for: clubs, tournaments and captains", description: "How clubs, tournament organisers and team captains use SnapScoreCard to turn paper scorecards into results, images and links in minutes.", url })}
+  return `${head({ title: "Who SnapScoreCard is for: clubs, tournaments and captains", description: "How clubs, tournament organisers and team captains use SnapScoreCard to turn paper scorecards into results, images and links in minutes.", url, ld: { "@context": "https://schema.org", "@type": "CollectionPage", name: "Who SnapScoreCard is for", url, inLanguage: "en", isPartOf: { "@id": `${ORIGIN}/#website` },
+    mainEntity: { "@type": "ItemList", itemListElement: PERSONAS.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: `For ${p.nav.toLowerCase()}`, url: `${ORIGIN}/for/${p.slug}.html` })) } } })}
 <body class="uc-page">
   ${topbar("")}
   <main class="uc-main">
+    ${crumbs([HOME, FOR])}
     <section class="uc-hero">
       <p class="eyebrow">Who it's for</p>
       <h1>Paper scorecards to published results, in minutes</h1>
@@ -424,14 +452,63 @@ function hubPage() {
 }
 
 fs.mkdirSync(path.join(ROOT, "for"), { recursive: true });
+// ---------- Home page and terms: head tags and JSON-LD, written between <!-- seo:start --> and <!-- seo:end --> ----------
+const stripTags = (h) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+function pageHead({ title, description, url, ld }) {
+  return `  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(description)}" />
+  <link rel="canonical" href="${url}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SnapScoreCard" />
+  <meta property="og:title" content="${esc(title)}" />
+  <meta property="og:description" content="${esc(description)}" />
+  <meta property="og:url" content="${url}" />
+${SHARE_TAGS(title, description)}
+${ICON_TAGS}${ld ? `\n  ${jsonLd(ld)}` : ""}`;
+}
+function writeSeoBlock(file, block) {
+  const f = path.join(ROOT, file);
+  const html = fs.readFileSync(f, "utf8");
+  const re = /(<!-- seo:start[^>]*-->)[\s\S]*?(\s*<!-- seo:end -->)/;
+  if (!re.test(html)) throw new Error(`${file}: seo markers missing`);
+  fs.writeFileSync(f, html.replace(re, (_, a, b) => `${a}\n${block}${b}`));
+}
+{
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const faq = [...(html.match(/<section class="card" id="g-faq">[\s\S]*?<\/section>/)?.[0] || "").matchAll(/<details><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)]
+    .map(([, q, a]) => ({ "@type": "Question", name: stripTags(q), acceptedAnswer: { "@type": "Answer", text: stripTags(a) } }));
+  const title = "AI Scorecard Reader for Table Tennis, Padel & Pickleball";
+  const description = "Photograph a table tennis, padel or pickleball score sheet and get a clean PDF, a shareable results link and an Instagram result card. Free to try.";
+  const graph = [
+    { "@type": "WebSite", "@id": `${ORIGIN}/#website`, name: "SnapScoreCard", alternateName: ["Snap Score Card", "snapscorecard.xyz"], url: `${ORIGIN}/`, inLanguage: "en", publisher: { "@id": `${ORIGIN}/#org` } },
+    { "@type": "Organization", "@id": `${ORIGIN}/#org`, name: "SnapScoreCard", url: `${ORIGIN}/`, logo: { "@type": "ImageObject", url: `${ORIGIN}/icon-512.png`, width: 512, height: 512 } },
+    { "@type": "WebApplication", "@id": `${ORIGIN}/#app`, name: "SnapScoreCard", url: `${ORIGIN}/`, description, applicationCategory: "SportsApplication", operatingSystem: "Any (web browser)",
+      browserRequirements: "Requires a modern web browser", image: `${ORIGIN}/og-image.jpg`, inLanguage: "en", publisher: { "@id": `${ORIGIN}/#org` },
+      featureList: ["Reads table tennis, padel and pickleball scorecards from a photo or PDF", "Editable check step with automatic totals", "PDF download", "Shareable public results link", "Instagram-ready result image"],
+      offers: { "@type": "Offer", price: "0", priceCurrency: "GBP", description: "Free scans to try; scan packs available" } },
+  ];
+  if (faq.length) graph.push({ "@type": "FAQPage", "@id": `${ORIGIN}/#faq`, mainEntity: faq });
+  writeSeoBlock("index.html", pageHead({ title, description, url: `${ORIGIN}/`, ld: { "@context": "https://schema.org", "@graph": graph } }));
+  writeSeoBlock("terms.html", pageHead({ title: "Terms, Refunds & Privacy · SnapScoreCard", description: "SnapScoreCard terms of use, how scan pack purchases and refunds work, and how your personal data is handled.", url: `${ORIGIN}/terms.html`,
+    ld: { "@context": "https://schema.org", "@type": "WebPage", name: "Terms, Refunds & Privacy", url: `${ORIGIN}/terms.html`, inLanguage: "en", isPartOf: { "@id": `${ORIGIN}/#website` } } }));
+  console.log("home FAQ questions in JSON-LD:", faq.length);
+}
+
 for (const p of PERSONAS) fs.writeFileSync(path.join(ROOT, "for", `${p.slug}.html`), personaPage(p));
 fs.writeFileSync(path.join(ROOT, "for", "index.html"), hubPage());
 fs.writeFileSync(path.join(ROOT, "tools.html"), toolsPage());
 
 const urls = ["/", "/for/", ...PERSONAS.map((p) => `/for/${p.slug}.html`), "/tools.html", "/terms.html"];
+// lastmod = date of the last commit that changed the page's file, or today if it has uncommitted changes.
+function lastmod(u) {
+  const file = path.join(ROOT, u.endsWith("/") ? `${u}index.html` : u);
+  const git = (args) => { try { return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim(); } catch { return ""; } };
+  const dirty = git(["status", "--porcelain", "--", file]);
+  return (!dirty && git(["log", "-1", "--format=%cs", "--", file])) || new Date().toISOString().slice(0, 10);
+}
 fs.writeFileSync(
   path.join(ROOT, "sitemap.xml"),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}\n</urlset>\n`
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc><lastmod>${lastmod(u)}</lastmod></url>`).join("\n")}\n</urlset>\n`
 );
 fs.writeFileSync(path.join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 console.log("wrote", PERSONAS.length + 2, "pages, sitemap.xml, robots.txt");
