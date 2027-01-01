@@ -529,6 +529,22 @@ function sportSheetsPage(sp) {
 `;
 }
 
+// Copy-paste snippets for club and league sites (the site's linkable asset is the sheet pack).
+const SNIPPETS = [
+  ["Link to the free score sheets", `<a href="${ORIGIN}/score-sheets/">Free printable table tennis, pickleball and padel score sheets</a>`],
+  ["Results badge for your results page", `<a href="${ORIGIN}/" title="Scorecards read with SnapScoreCard"><img src="${ORIGIN}/badge/snapscorecard.svg" width="236" height="40" alt="Results by SnapScoreCard"></a>`],
+];
+const linkToUs = `<section class="card link-to-us" aria-labelledby="h-link">
+      <h2 class="uc-h2" id="h-link">Share the sheets on your club or league site</h2>
+      <p class="muted">Print and copy the sheets as often as you like. If they help your players, a link from your site helps others find them too.</p>
+      ${SNIPPETS.map(([label, code], i) => `<div class="embed-item">
+        <p class="embed-label"><b>${esc(label)}</b>${i === 1 ? ` <img src="/badge/snapscorecard.svg" width="236" height="40" alt="" loading="lazy">` : ""}</p>
+        <pre class="embed-code"><code id="snip-${i}">${esc(code)}</code></pre>
+        <button class="btn btn-small btn-ghost" type="button" data-copy="snip-${i}">Copy code</button>
+      </div>`).join("")}
+      <script>document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",function(){var t=document.getElementById(b.dataset.copy).textContent;navigator.clipboard&&navigator.clipboard.writeText(t).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy code"},1600)})})});</script>
+    </section>`;
+
 function sheetsHubPage() {
   const url = SHEETS_URL;
   const total = SHEET_SPORTS.reduce((t, sp) => t + sheetCount(sp), 0);
@@ -552,6 +568,7 @@ function sheetsHubPage() {
       </div>
     </section>`).join("\n    ")}
     ${howTo}
+    ${linkToUs}
     <section class="uc-final card">
       <h2>Filled in a sheet?</h2>
       <p class="muted">Snap it and get the results, a PDF, an Instagram image and a shareable link in about a minute.</p>
@@ -638,6 +655,32 @@ fs.writeFileSync(
   path.join(ROOT, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc><lastmod>${lastmod(u)}</lastmod></url>`).join("\n")}\n</urlset>\n`
 );
+// llms.txt: a plain map of the site for AI assistants (https://llmstxt.org/).
+fs.writeFileSync(path.join(ROOT, "llms.txt"), `# SnapScoreCard
+
+> SnapScoreCard is a web app that reads a photo or PDF of a paper table tennis, padel or pickleball scorecard with AI and turns it into a checked digital result: a PDF, a shareable results link and an Instagram result image. The first scans are free; more scans are sold in packs.
+
+## Main pages
+
+- [Read a scorecard](${ORIGIN}/): upload a photo or PDF of a score sheet
+- [How to use](${ORIGIN}/#/help): step-by-step guide to the app
+
+## Who it's for
+
+${PERSONAS.map((p) => `- [${p.title}](${ORIGIN}/for/${p.slug}.html): ${p.description}`).join("\n")}
+
+## Free resources
+
+- [Free printable score sheets](${ORIGIN}/score-sheets/): A4 and US Letter PDFs
+${SHEET_SPORTS.map((sp) => `- [${sp.name} score sheets](${ORIGIN}/score-sheets/${sp.slug}.html)`).join("\n")}
+- [Scoring guides](${ORIGIN}/guides/)
+
+## Optional
+
+- [More table tennis tools](${ORIGIN}/tools.html)
+- [Terms and refunds](${ORIGIN}/terms.html)
+`);
+
 // Published guides live in Directus and have their own sitemap, served by lib/guides.js.
 fs.writeFileSync(path.join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${ORIGIN}/sitemap.xml\nSitemap: ${ORIGIN}/guides/sitemap.xml\n`);
 console.log("wrote", PERSONAS.length + 2, "pages, sitemap.xml, robots.txt");

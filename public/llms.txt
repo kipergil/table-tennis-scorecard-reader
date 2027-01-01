@@ -1,0 +1,27 @@
+# SnapScoreCard
+
+> SnapScoreCard is a web app that reads a photo or PDF of a paper table tennis, padel or pickleball scorecard with AI and turns it into a checked digital result: a PDF, a shareable results link and an Instagram result image. The first scans are free; more scans are sold in packs.
+
+## Main pages
+
+- [Read a scorecard](https://www.snapscorecard.xyz/): upload a photo or PDF of a score sheet
+- [How to use](https://www.snapscorecard.xyz/#/help): step-by-step guide to the app
+
+## Who it's for
+
+- [SnapScoreCard for clubs](https://www.snapscorecard.xyz/for/clubs.html): Club secretaries: turn every team's paper scorecard into a checked result, a social post and a shareable link in about 5 minutes per fixture.
+- [SnapScoreCard for tournament organisers](https://www.snapscorecard.xyz/for/tournaments.html): Tournament and event organisers: capture every match card as it is handed in, publish results the same day and post the final in seconds.
+- [SnapScoreCard for team captains](https://www.snapscorecard.xyz/for/captains.html): Team captains and players: snap the card after the match, send the result to the league secretary and the team chat, and post it, in about 2 minutes.
+
+## Free resources
+
+- [Free printable score sheets](https://www.snapscorecard.xyz/score-sheets/): A4 and US Letter PDFs
+- [Table tennis score sheets](https://www.snapscorecard.xyz/score-sheets/table-tennis.html)
+- [Pickleball score sheets](https://www.snapscorecard.xyz/score-sheets/pickleball.html)
+- [Padel score sheets](https://www.snapscorecard.xyz/score-sheets/padel.html)
+- [Scoring guides](https://www.snapscorecard.xyz/guides/)
+
+## Optional
+
+- [More table tennis tools](https://www.snapscorecard.xyz/tools.html)
+- [Terms and refunds](https://www.snapscorecard.xyz/terms.html)

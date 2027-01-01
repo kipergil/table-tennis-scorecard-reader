@@ -1288,3 +1288,9 @@ span.pack-fit { text-decoration: none; color: var(--muted); font-weight: 600; }
 .guide-card h2 a { color: var(--text); text-decoration: none; }
 .guide-card h2 a:hover { text-decoration: underline; }
 .guide-card p { margin: 0; line-height: 1.5; }
+
+/* ---------- Link to us (score sheets hub) ---------- */
+.link-to-us { margin: 0 0 26px; }
+.link-to-us .embed-item { margin: 16px 0 0; }
+.embed-label { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.embed-code { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); overflow-x: auto; white-space: pre-wrap; word-break: break-all; font: 13px/1.5 "JetBrains Mono", ui-monospace, monospace; }
