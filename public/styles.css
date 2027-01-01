@@ -1251,3 +1251,22 @@ span.pack-fit { text-decoration: none; color: var(--muted); font-weight: 600; }
 .uc-crumbs a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .uc-crumbs a:hover { color: var(--text); }
 .uc-crumbs [aria-current] { color: var(--text); font-weight: 600; }
+
+/* ---------- Free score sheets (/score-sheets/) ---------- */
+.sheet-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin: 6px 0 26px; }
+.sheet-card { display: flex; flex-direction: column; padding: 0; margin: 0; overflow: hidden; }
+.sheet-shot { display: block; aspect-ratio: 794 / 680; overflow: hidden; background: #fff; border-bottom: 1px solid var(--line); }
+.sheet-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.sheet-body { padding: 14px 18px 4px; flex: 1; }
+.sheet-body h3 { font-size: 1.05rem; margin: 0 0 6px; }
+.sheet-body p { color: var(--muted); font-size: .95rem; line-height: 1.5; margin: 0; }
+.sheet-dl { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 16px; }
+.sheet-steps { margin: 0 0 24px; padding-left: 1.3em; line-height: 1.7; }
+.sheet-rules { margin: 0 0 24px; }
+.sheet-rules p { margin: 0 0 8px; line-height: 1.6; }
+.uc-faq { margin: 0 0 24px; }
+.uc-faq details { margin: 0 0 10px; padding: 14px 18px; }
+.uc-faq summary { cursor: pointer; font-weight: 700; }
+.uc-faq details p { margin: 10px 0 0; color: var(--muted); line-height: 1.6; }
+.uc-h2 a { color: inherit; text-decoration: none; }
+.uc-h2 a:hover { text-decoration: underline; }

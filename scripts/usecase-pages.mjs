@@ -2,6 +2,7 @@
 // Run after editing the content below:  node scripts/usecase-pages.mjs
 // Times are typical estimates for doing each step by hand; the pages say so.
 import { execFileSync } from "node:child_process";
+import { SPORTS as SHEET_SPORTS, PAPERS, pdfPath, previewPath } from "./score-sheets-data.mjs";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -238,6 +239,7 @@ const topbar = (active) => `<header class="topbar">
 
 export const FOOTER_LINKS = [
   ...PERSONAS.map((p) => `<a class="link" href="/for/${p.slug}.html">For ${p.nav.toLowerCase()}</a>`),
+  `<a class="link" href="/score-sheets/">Free score sheets</a>`,
   `<a class="link" href="/tools.html">More table tennis tools</a>`,
   `<a class="link" href="${ALL_TOOLS}" target="_blank" rel="noopener">All my tools</a>`,
 ].join("\n        ");
@@ -452,6 +454,115 @@ function hubPage() {
 }
 
 fs.mkdirSync(path.join(ROOT, "for"), { recursive: true });
+// ---------- Free printable score sheets: /score-sheets/ and /score-sheets/<sport>.html ----------
+const SHEETS_URL = `${ORIGIN}/score-sheets/`;
+const SHEETS = ["Score sheets", SHEETS_URL];
+const sheetCount = (sp) => sp.sheets.length;
+const fit = (t, max) => (t.length <= max ? t : t.slice(0, t.lastIndexOf(" ", max - 1)).replace(/[,;:]$/, "") + "…");
+const sheetCard = (sp, sh) => `
+      <article class="card sheet-card">
+        <a class="sheet-shot" href="${pdfPath(sh, PAPERS[0])}" tabindex="-1" aria-hidden="true"><img src="${previewPath(sh)}" alt="" width="794" height="680" loading="lazy"></a>
+        <div class="sheet-body">
+          <h3>${esc(sh.name)}</h3>
+          <p>${esc(sh.use)}</p>
+        </div>
+        <div class="sheet-dl">${PAPERS.map((pp, i) => `<a class="btn btn-small${i ? " btn-ghost" : ""}" href="${pdfPath(sh, pp)}" download>Download ${esc(pp.label)} PDF<span class="sr-only"> of the ${esc(sp.name.toLowerCase())} ${esc(sh.name.toLowerCase())}</span></a>`).join("")}</div>
+      </article>`;
+const docLd = (sp, sh) => ({ "@type": "DigitalDocument", name: `${sp.name} ${sh.name.toLowerCase()}`, description: sh.use, encodingFormat: "application/pdf",
+  url: `${ORIGIN}${pdfPath(sh, PAPERS[0])}`, image: `${ORIGIN}${previewPath(sh)}`, isAccessibleForFree: true, inLanguage: "en",
+  associatedMedia: PAPERS.map((pp) => ({ "@type": "MediaObject", name: `${pp.label} PDF`, contentUrl: `${ORIGIN}${pdfPath(sh, pp)}`, encodingFormat: "application/pdf" })) });
+const faqBlock = (faq) => `<section class="uc-faq" aria-labelledby="faq-h"><h2 class="uc-h2" id="faq-h">Questions</h2>${faq.map(([q, a]) => `
+      <details class="card"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+    </section>`;
+const faqLd = (faq) => ({ "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
+const howTo = `<section aria-labelledby="how-h"><h2 class="uc-h2" id="how-h">From paper to results in three steps</h2>
+      <ol class="sheet-steps">
+        <li><b>Print</b> the sheet in A4 or US Letter and fill it in during the match.</li>
+        <li><b>Snap</b> the finished sheet with <a href="/">SnapScoreCard</a>. It reads the names and scores for you.</li>
+        <li><b>Share</b>: check the scores, then download a PDF, send a results link or post an Instagram image.</li>
+      </ol>
+    </section>`;
+
+function sportSheetsPage(sp) {
+  const url = `${ORIGIN}/score-sheets/${sp.slug}.html`;
+  const n = sheetCount(sp);
+  const title = `${sp.name.replace(/\b\w/g, (c) => c.toUpperCase())} Score Sheet: Free Printable PDF (${n} Sheets)`;
+  const description = fit(`Free printable ${sp.name.toLowerCase()} score sheets: ${sp.sheets.map((x) => x.name.replace(/ \(.*\)/, "").replace(/^(?!Americano)\w/, (c) => c.toLowerCase())).join(", ")}. A4 and US Letter PDFs.`, 155);
+  const others = SHEET_SPORTS.filter((o) => o !== sp);
+  const ld = { "@context": "https://schema.org", "@graph": [
+    { "@type": "CollectionPage", "@id": `${url}#page`, name: sp.h1, description, url, inLanguage: "en", isPartOf: { "@id": `${ORIGIN}/#website` },
+      mainEntity: { "@type": "ItemList", numberOfItems: n, itemListElement: sp.sheets.map((sh, i) => ({ "@type": "ListItem", position: i + 1, item: docLd(sp, sh) })) } },
+    faqLd(sp.faq),
+  ] };
+  return `${head({ title, description, url, ld })}
+<body class="uc-page">
+  ${topbar("")}
+  <main class="uc-main">
+    ${crumbs([HOME, SHEETS, [sp.name, url]])}
+    <section class="uc-hero">
+      <p class="eyebrow">Free printable score sheets</p>
+      <h1>${esc(sp.h1)}</h1>
+      <p class="lede">${esc(sp.lede)}</p>
+    </section>
+    <section class="sheet-grid" aria-label="${esc(sp.name)} score sheets">${sp.sheets.map((sh) => sheetCard(sp, sh)).join("")}
+    </section>
+    ${howTo}
+    <section class="card sheet-rules" aria-labelledby="rules-h">
+      <h2 class="uc-h2" id="rules-h">${esc(sp.name)} scoring in brief</h2>
+      <p>${esc(sp.scoring.text)}</p>
+      <p class="muted">Sources: ${sp.scoring.sources.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join(" · ")}</p>
+    </section>
+    ${faqBlock(sp.faq)}
+    <section class="uc-more"><h2 class="uc-h2">Score sheets for other sports</h2>
+      <p>${others.map((o) => `<a class="btn btn-ghost btn-small" href="/score-sheets/${o.slug}.html">${esc(o.name)} score sheets</a>`).join(" ")} <a class="btn btn-ghost btn-small" href="/score-sheets/">All score sheets</a></p>
+    </section>
+    <section class="uc-final card">
+      <h2>Filled in a sheet?</h2>
+      <p class="muted">Snap it and get the results, a PDF, an Instagram image and a shareable link in about a minute.</p>
+      <a class="btn" href="/">Read a scorecard free</a>
+    </section>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+function sheetsHubPage() {
+  const url = SHEETS_URL;
+  const total = SHEET_SPORTS.reduce((t, sp) => t + sheetCount(sp), 0);
+  const title = "Free Printable Score Sheets: Table Tennis, Padel, Pickleball";
+  const description = fit(`${total} free printable score sheets for table tennis, pickleball and padel: match sheets, team league cards, a round robin and an Americano sheet. A4 and Letter.`, 155);
+  const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: "Free printable score sheets", description, url, inLanguage: "en", isPartOf: { "@id": `${ORIGIN}/#website` },
+    mainEntity: { "@type": "ItemList", numberOfItems: SHEET_SPORTS.length, itemListElement: SHEET_SPORTS.map((sp, i) => ({ "@type": "ListItem", position: i + 1, name: `${sp.name} score sheets`, url: `${ORIGIN}/score-sheets/${sp.slug}.html` })) } };
+  return `${head({ title, description, url, ld })}
+<body class="uc-page">
+  ${topbar("")}
+  <main class="uc-main">
+    ${crumbs([HOME, SHEETS])}
+    <section class="uc-hero">
+      <p class="eyebrow">Free to print and share</p>
+      <h1>Free printable score sheets</h1>
+      <p class="lede">${total} score sheets for table tennis, pickleball and padel, each as an A4 and a US Letter PDF. They are laid out in clear boxes, so when the match is over you can snap the sheet with SnapScoreCard and get the results online.</p>
+    </section>
+    ${SHEET_SPORTS.map((sp) => `<section aria-labelledby="h-${sp.slug}">
+      <h2 class="uc-h2" id="h-${sp.slug}"><a href="/score-sheets/${sp.slug}.html">${esc(sp.name)} score sheets</a></h2>
+      <div class="sheet-grid">${sp.sheets.map((sh) => sheetCard(sp, sh)).join("")}
+      </div>
+    </section>`).join("\n    ")}
+    ${howTo}
+    <section class="uc-final card">
+      <h2>Filled in a sheet?</h2>
+      <p class="muted">Snap it and get the results, a PDF, an Instagram image and a shareable link in about a minute.</p>
+      <a class="btn" href="/">Read a scorecard free</a>
+    </section>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
 // ---------- Home page and terms: head tags and JSON-LD, written between <!-- seo:start --> and <!-- seo:end --> ----------
 const stripTags = (h) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 function pageHead({ title, description, url, ld }) {
@@ -497,8 +608,10 @@ function writeSeoBlock(file, block) {
 for (const p of PERSONAS) fs.writeFileSync(path.join(ROOT, "for", `${p.slug}.html`), personaPage(p));
 fs.writeFileSync(path.join(ROOT, "for", "index.html"), hubPage());
 fs.writeFileSync(path.join(ROOT, "tools.html"), toolsPage());
+fs.writeFileSync(path.join(ROOT, "score-sheets", "index.html"), sheetsHubPage());
+for (const sp of SHEET_SPORTS) fs.writeFileSync(path.join(ROOT, "score-sheets", `${sp.slug}.html`), sportSheetsPage(sp));
 
-const urls = ["/", "/for/", ...PERSONAS.map((p) => `/for/${p.slug}.html`), "/tools.html", "/terms.html"];
+const urls = ["/", "/for/", ...PERSONAS.map((p) => `/for/${p.slug}.html`), "/score-sheets/", ...SHEET_SPORTS.map((sp) => `/score-sheets/${sp.slug}.html`), "/tools.html", "/terms.html"];
 // lastmod = date of the last commit that changed the page's file, or today if it has uncommitted changes.
 function lastmod(u) {
   const file = path.join(ROOT, u.endsWith("/") ? `${u}index.html` : u);

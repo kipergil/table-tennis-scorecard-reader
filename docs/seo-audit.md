@@ -224,3 +224,96 @@ The site has no detail page that can be indexed: result pages are private by des
 - **PDF download** still works. The library loads on the first download.
 - **Lighthouse mobile, home, local server:** performance 87 (75 on live before), CLS 0 (0.099 before), TBT 0 ms (350 ms before).
 - **Still to check after deploy:** live numbers and the Rich Results Test.
+
+### Verified live after deploy (PR #27)
+
+- **Crawl of https://www.snapscorecard.xyz:** 7 pages, 0 problems.
+- **Redirects:** `snapscorecard.vercel.app` returns 308.
+- **New files:** the share image, icons, manifest and fonts all return 200.
+
+**Lighthouse mobile, live:**
+
+| Page | Before | After |
+| --- | --- | --- |
+| Home | perf 75, LCP 3.3 s, CLS 0.099, TBT 350 ms | perf **98**, LCP **1.5 s**, CLS **0.001**, TBT **160 ms** |
+| Clubs | perf 88, LCP 3.1 s | perf **100**, LCP **1.4 s** |
+| Tools | perf 87, LCP 3.2 s | perf **99**, LCP **1.8 s** |
+
+SEO scores 100 throughout. Accessibility 100, except clubs at 96 (colour contrast, unchanged).
+
+**Not done from here:** Google's Rich Results Test and the Schema.org validator need a browser session on Google. The owner should test `/` and `/score-sheets/table-tennis.html` once.
+
+---
+
+## Phase 2: landing pages (1 January 2027)
+
+### Scope
+
+The site has no public catalogue: user cards are private and blocked from indexing. So the landing pages answer the biggest clusters from Phase 0 with content the site owns.
+
+### New pages
+
+**Free printable score sheets** (clusters 1–4):
+
+| Page | Title |
+| --- | --- |
+| `/score-sheets/` (hub) | "Free Printable Score Sheets: Table Tennis, Padel, Pickleball" |
+| `/score-sheets/table-tennis.html` | "Table Tennis Score Sheet: Free Printable PDF (3 Sheets)" |
+| `/score-sheets/pickleball.html` | "Pickleball Score Sheet: Free Printable PDF (3 Sheets)" |
+| `/score-sheets/padel.html` | "Padel Score Sheet: Free Printable PDF (3 Sheets)" |
+
+**Sheets, 9 in all:**
+
+| Sport | Sheets |
+| --- | --- |
+| Table tennis | singles, doubles, 3 v 3 team league card |
+| Pickleball | match sheet, team league card, round robin for up to 6 |
+| Padel | match sheet, club league card, 8-player Americano |
+
+### How the pages are built
+
+- Each sheet comes as an **A4 and a US Letter PDF** plus a preview image, in `public/score-sheets/`.
+- **Data:** `scripts/score-sheets-data.mjs`.
+- **Rendering:** `scripts/score-sheets-render.mjs` (Playwright). Run it after changing a sheet; its output is committed.
+- **Pages:** `scripts/usecase-pages.mjs`.
+- Titles, descriptions and sheet counts are built from the data, so adding a sheet updates them.
+
+### What each sport page has
+
+- A breadcrumb trail.
+- The sheets with previews and download buttons.
+- "From paper to results in three steps".
+- "Scoring in brief", with public sources:
+  - Table tennis: ITTF Laws 2.11–2.12 and Wikipedia.
+  - Pickleball: USA Pickleball's "What is pickleball?" and the rulebook.
+  - Padel: Wikipedia and FIP.
+  - Each statement was checked against the fetched source text, where the source could be fetched. ITTF and FIP block automated requests, so those claims were checked against the Wikipedia article, which cites the same laws.
+- A 4-question FAQ answered from facts about the sheets themselves.
+- Links to the other sports and the hub.
+- A call to action to read the filled-in sheet.
+
+### Structured data
+
+| Page | JSON-LD |
+| --- | --- |
+| Sport pages | `CollectionPage` with an `ItemList` of `DigitalDocument`s (PDF URLs for both paper sizes, preview image, `isAccessibleForFree`), `FAQPage`, `BreadcrumbList` |
+| Hub | `CollectionPage` + `ItemList`, `BreadcrumbList` |
+
+### Internal links
+
+- "Free score sheets" is in every footer: the app, the /for/ pages, tools, the score sheet pages and the shared result pages.
+- The sport pages link to each other and to the hub.
+
+### Not built
+
+- **Separate sport "reader" pages** (cluster 5). Autocomplete showed almost no demand for them. They would repeat the home page and compete with it, so the home title now carries the three sport names instead.
+- **Other languages.** The audience is English only.
+
+### Verified locally
+
+- **Crawl:** 11 pages (7 before), **0 problems**. All JSON-LD parses.
+- **Browser** (phone, desktop and dark):
+  - no horizontal scroll and no console errors;
+  - all 27 PDF and preview links on the hub return 200;
+  - the footer link is present everywhere.
+- **Not verified:** whether SnapScoreCard reads a filled-in, photographed sheet well. It needs a real filled-in sheet and costs a scan.
