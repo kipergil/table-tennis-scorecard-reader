@@ -108,9 +108,16 @@ def main():
     out = args[args.index("--json") + 1] if "--json" in args else None
     local = lambda u: base + u[len(origin):] if u.startswith(origin) else u
 
-    st, _, sm = fetch(base + "/sitemap.xml")
-    urls = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", sm)
-    print(f"sitemap: HTTP {st}, {len(urls)} URLs\n")
+    # Every sitemap listed in robots.txt (falls back to /sitemap.xml).
+    _, _, robots = fetch(base + "/robots.txt")
+    maps = re.findall(r"(?im)^sitemap:\s*(\S+)", robots) or [origin + "/sitemap.xml"]
+    urls = []
+    for sm_url in maps:
+        st, _, sm = fetch(local(sm_url))
+        found = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", sm)
+        print(f"sitemap {sm_url}: HTTP {st}, {len(found)} URLs")
+        urls += [u for u in found if u not in urls]
+    print()
     rows, internal = [], set()
     for u in urls:
         st, final, body = fetch(local(u))

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>%%TITLE%%</title>
+  <meta name="description" content="%%DESC%%" />
+  <link rel="canonical" href="%%URL%%" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SnapScoreCard" />
+  <meta property="og:title" content="%%TITLE%%" />
+  <meta property="og:description" content="%%DESC%%" />
+  <meta property="og:url" content="%%URL%%" />
+  <meta property="og:image" content="https://www.snapscorecard.xyz/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SnapScoreCard: snap the scorecard, share the result" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="%%TITLE%%" />
+  <meta name="twitter:description" content="%%DESC%%" />
+  <meta name="twitter:image" content="https://www.snapscorecard.xyz/og-image.jpg" />
+  <meta name="theme-color" content="#0b1a2e" />
+  <script>try{var t=localStorage.getItem("rallysheet.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preload" href="/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+  
+  <!-- Umami: page views only; the hook drops custom events. -->
+  <script>function snapUmami(type, p) { return p && p.name ? false : p; }</script>
+  <script async src="https://umami-kips-u25134.vm.elestio.app/script.js" data-website-id="c4026c4d-736a-468d-b48f-1e8fe5997ff5" data-domains="www.snapscorecard.xyz,snapscorecard.xyz" data-exclude-hash="true" data-before-send="snapUmami"></script>
+  <script defer src="https://kipergil.github.io/feedback/feedback.js?v=1" data-endpoint="https://directus-kips-u25134.vm.elestio.app" data-app="SnapScoreCard"></script>
+  %%ROBOTS%%%%LD%%
+</head>
+<body class="uc-page">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SnapScoreCard home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="currentColor"/><rect x="19" y="20" width="4" height="10" rx="2" transform="rotate(-45 21 25)" fill="currentColor"/><circle cx="26" cy="7" r="3.2" fill="var(--ball)"/></svg>
+      <span>SnapScore<b>Card</b></span>
+    </a>
+    <nav class="uc-topnav" aria-label="Who it's for">
+      <a href="/for/clubs.html">Clubs</a><a href="/for/tournaments.html">Tournaments</a><a href="/for/captains.html">Captains</a>
+      <a class="btn btn-small" href="/">Read a scorecard</a>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Theme"></button>
+    </nav>
+  </header>
+  <main class="uc-main uc-guide">
+%%MAIN%%
+  </main>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <span>SnapScore<b>Card</b></span>
+        <span class="muted">Scorecards for table tennis, padel &amp; pickleball.</span>
+      </div>
+      <nav class="sf-links" aria-label="Footer">
+        <a class="link" href="/">Read a scorecard</a>
+        <a class="link" href="/#/help">How to use</a>
+        <a class="link" href="/for/clubs.html">For clubs</a>
+        <a class="link" href="/for/tournaments.html">For tournaments</a>
+        <a class="link" href="/for/captains.html">For captains</a>
+        <a class="link" href="/score-sheets/">Free score sheets</a>
+        <a class="link" href="/guides/">Guides</a>
+        <a class="link" href="/tools.html">More table tennis tools</a>
+        <a class="link" href="https://kipergil.github.io/tools/" target="_blank" rel="noopener">All my tools</a>
+        <button class="link" type="button" data-feedback-open>Send feedback</button>
+        <a class="link" href="/terms.html">Terms &amp; refunds</a>
+      </nav>
+      <a class="btn btn-small kofi-btn" href="https://ko-fi.com/kipergil" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+    </div>
+  </footer>
+  <script type="module">import { initThemeToggle } from "/js/theme.js"; initThemeToggle(document.getElementById("themeToggle"));</script>
+</body>
+</html>
