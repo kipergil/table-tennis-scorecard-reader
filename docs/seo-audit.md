@@ -172,3 +172,55 @@ The site has no detail page that can be indexed: result pages are private by des
 - An IndexNow key and a submission script.
 - An "Results by SnapScoreCard" badge for league sites.
 - `llms.txt`.
+
+---
+
+## Phase 1: technical and on-page fixes (1 January 2027)
+
+### What changed
+
+- **Titles and descriptions** are now within 60 and 155 characters, and unique.
+
+  | Page | New title |
+  | --- | --- |
+  | Home | "AI Scorecard Reader for Table Tennis, Padel & Pickleball" |
+  | Clubs | "League Results Online in Minutes: SnapScoreCard for Clubs" |
+  | Tournaments | "Tournament Results From Paper Match Cards \| SnapScoreCard" |
+  | Captains | "Send the Match Result Fast: SnapScoreCard for Captains" |
+
+  The clubs and tools descriptions were shortened.
+- **Canonicals, Open Graph and Twitter tags** are on every static page:
+  - canonical;
+  - `og:site_name`, `og:url`, `og:title` and `og:description`;
+  - `og:image` (`/og-image.jpg`, 1200×630, rendered with the app's own result-card renderer);
+  - a `summary_large_image` Twitter card.
+- **Icons:** `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `site.webmanifest`.
+- **Structured data:**
+
+  | Page | JSON-LD |
+  | --- | --- |
+  | Home | `WebSite`, `Organization` (logo), `WebApplication` (SportsApplication, free offer), `FAQPage` (9 questions, read from the visible FAQ) |
+  | `/for/` | `CollectionPage` + `ItemList`, `BreadcrumbList` |
+  | Persona pages | `WebPage`, `BreadcrumbList` |
+  | `/tools.html` | `CollectionPage` + `ItemList` of the tools, `BreadcrumbList` |
+  | Terms | `WebPage` |
+
+  `Organization` has no `sameAs`, because the site has no public profiles yet.
+- **Visible breadcrumbs** on `/for/`, the persona pages and `/tools.html`. They match the `BreadcrumbList` markup.
+- **Generated, not hand-written:** `scripts/usecase-pages.mjs` writes the home and terms head tags between `<!-- seo:start -->` and `<!-- seo:end -->`. The FAQ markup is rebuilt from the visible FAQ on every run, so the two can't drift apart.
+- **Sitemap:** each URL has a `<lastmod>`, taken from the date of the last git commit of that page's file.
+- **Speed:**
+  - Google Fonts replaced by self-hosted variable WOFF2 files (`/fonts/`, latin and latin-ext), with `font-display: swap`.
+  - The main font file is preloaded.
+  - jsPDF and its table plugin (about 200 KB) now load only when a PDF is downloaded.
+- **Domain:** `snapscorecard.vercel.app` now redirects to `https://www.snapscorecard.xyz` with a permanent redirect (308) instead of a temporary one (307).
+
+### Verified locally
+
+- **Crawl** (`python3 scripts/seo_crawl.py http://localhost:3123 --origin https://www.snapscorecard.xyz`): 7 pages, **0 problems**, down from 7. Every JSON-LD block parses.
+- **Browser** (Playwright: iPhone 13, 1280 px desktop and 390 px dark):
+  - no horizontal scroll and no console errors on home, `/#/help`, clubs, tools and terms;
+  - the self-hosted fonts load, and no request goes to Google Fonts.
+- **PDF download** still works. The library loads on the first download.
+- **Lighthouse mobile, home, local server:** performance 87 (75 on live before), CLS 0 (0.099 before), TBT 0 ms (350 ms before).
+- **Still to check after deploy:** live numbers and the Rich Results Test.

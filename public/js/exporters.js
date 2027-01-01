@@ -95,7 +95,29 @@ ${s ? `<p class="score">${esc(s.home)} ${s.homeScore ?? "-"} – ${s.awayScore ?
 ${d.notes ? `<p><b>Notes:</b> ${esc(d.notes)}</p>` : ""}</body></html>`;
 }
 
+// jsPDF (~200 KB) is only needed for a PDF download, so it is loaded on first use, not with the page.
+const PDF_LIBS = [
+  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
+];
+let pdfLibs;
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("PDF library failed to load. Check your connection and retry."));
+    document.head.append(s);
+  });
+}
+export function loadPdfLibs() {
+  if (window.jspdf?.jsPDF?.API?.autoTable) return Promise.resolve();
+  pdfLibs ||= PDF_LIBS.reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve()).catch((e) => { pdfLibs = null; throw e; });
+  return pdfLibs;
+}
+
 export async function toPdf(d, photos) {
+  await loadPdfLibs();
   const jsPDF = window.jspdf?.jsPDF;
   if (!jsPDF) throw new Error("PDF library failed to load. Check your connection and retry.");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
