@@ -1270,3 +1270,21 @@ span.pack-fit { text-decoration: none; color: var(--muted); font-weight: 600; }
 .uc-faq details p { margin: 10px 0 0; color: var(--muted); line-height: 1.6; }
 .uc-h2 a { color: inherit; text-decoration: none; }
 .uc-h2 a:hover { text-decoration: underline; }
+
+/* ---------- Guides (/guides/) ---------- */
+.guide { max-width: 760px; }
+.guide-date { margin: 0; font-size: 14px; }
+.guide-archived { padding: 12px 16px; margin: 0 0 12px; }
+.guide-body { font-size: 1.05rem; line-height: 1.7; margin: 0 0 26px; }
+.guide-body h2 { font-size: 1.35rem; margin: 30px 0 8px; }
+.guide-body h3 { font-size: 1.1rem; margin: 22px 0 6px; }
+.guide-body p, .guide-body ul, .guide-body ol { margin: 0 0 14px; }
+.guide-body li { margin: 0 0 6px; }
+.guide-body a, .guide-sources a, .guide-related p a { color: var(--accent-text); }
+.guide-sources { margin: 0 0 26px; }
+.guide-sources ul { padding-left: 1.2em; line-height: 1.7; }
+.guide-card { margin: 0; }
+.guide-card h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.guide-card h2 a { color: var(--text); text-decoration: none; }
+.guide-card h2 a:hover { text-decoration: underline; }
+.guide-card p { margin: 0; line-height: 1.5; }

@@ -51,6 +51,18 @@
   ],
   "rewrites": [
     {
+      "source": "/guides",
+      "destination": "/api/guides"
+    },
+    {
+      "source": "/guides/",
+      "destination": "/api/guides"
+    },
+    {
+      "source": "/guides/:path*",
+      "destination": "/api/guides?path=:path*"
+    },
+    {
       "source": "/s/:id",
       "destination": "/api/s/:id"
     }
@@ -70,6 +82,10 @@
     },
     "api/stripe-webhook.js": {
       "maxDuration": 30
+    },
+    "api/guides.js": {
+      "maxDuration": 15,
+      "includeFiles": "{lib/page-template.html,scripts/score-sheets-data.mjs}"
     }
   }
 }

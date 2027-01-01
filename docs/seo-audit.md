@@ -317,3 +317,87 @@ The site has no public catalogue: user cards are private and blocked from indexi
   - all 27 PDF and preview links on the hub return 200;
   - the footer link is present everywhere.
 - **Not verified:** whether SnapScoreCard reads a filled-in, photographed sheet well. It needs a real filled-in sheet and costs a scan.
+
+### Verified live after deploy (PR #28)
+
+- **Crawl:** 11 pages, 0 problems.
+- **Downloads:** the score sheet PDFs download from https://www.snapscorecard.xyz/score-sheets/.
+
+---
+
+## Phase 3: content (1 January 2027)
+
+### Guides in Directus (drafts for the owner)
+
+**New collection `snapscorecard_guides`**, in the `snapscorecard` folder.
+
+| Field | Notes |
+| --- | --- |
+| `status` | draft / published / archived |
+| `slug` | URL of the guide |
+| `title`, `description` | title and meta description |
+| `sport` | links the guide to that sport's score sheets |
+| `language` | default `en` |
+| `body` | Markdown |
+| `sources` | list of label + URL |
+| `date_created`, `date_updated`, `date_published` | dates |
+
+**Service account access.** The SnapScoreCard Service policy can read only guides with status `published` or `archived`. Drafts can't reach the site.
+
+**4 drafts saved.** None are published.
+
+| # | Title | Cluster | Sources |
+| --- | --- | --- | --- |
+| 1 | How Table Tennis Scoring Works: Games, Deuce and Serves | 6 | ITTF Laws 2.11–2.14 via Wikipedia |
+| 2 | Pickleball Scoring Explained: The Three-Number Call | 6 | USA Pickleball: "What is pickleball?", "How to keep score", rulebook |
+| 3 | Padel Scoring Explained: Points, Sets and the Golden Point | 6 | Wikipedia (Padel, Tennis scoring system), FIP |
+| 4 | How to Fill In a Table Tennis League Match Card | 1 and 7 | the free team league card; ITTF scoring |
+
+Every rule stated in a guide was checked against the fetched source text.
+
+### Guide pages on the site
+
+**Routes** (`lib/guides.js`, `api/guides.js`, rewrites in `vercel.json`):
+
+| URL | What it shows |
+| --- | --- |
+| `/guides/` | Hub. Stays **noindex** and out of the sitemap until at least 1 guide is published (thin-page rule). |
+| `/guides/<slug>` | A published guide. |
+| `/guides/sitemap.xml` | The published guides. It is listed in robots.txt alongside `/sitemap.xml`. |
+
+**What a guide page has:**
+- `Article` markup with `datePublished`, `dateModified`, `inLanguage` and `citation`.
+- `BreadcrumbList` and a visible breadcrumb trail.
+- An "Updated" date taken from Directus.
+- A sources list.
+- The sport's **live score sheets**, so each guide always links to current downloads.
+
+**Archived guides** keep their URL. They show a notice, are noindex and drop out of the sitemap. An unknown slug returns a noindex 404.
+
+**Page shell.** Guides use the same head, topbar and footer as the static pages. `scripts/usecase-pages.mjs` writes them to `lib/page-template.html`.
+
+**Footer.** Every footer now has a "Guides" link.
+
+**Cache.** Pages are cached at the edge for 10 minutes, so a published guide appears within about 10 minutes.
+
+### How the owner publishes a guide
+
+1. In Directus, open **SnapScoreCard → Guides**.
+2. Review the draft and edit it if needed.
+3. Set **Status = Published** and set **Date published**.
+4. Within about 10 minutes the guide appears at `/guides/<slug>`, on the hub and in `/guides/sitemap.xml`.
+5. Optionally, request indexing in Search Console.
+
+### Linkable asset
+
+The **free score sheet pack** (9 sheets, A4 and US Letter, free to print, copy and share) is the site's own asset for others to link to. Organisers can link to it directly: `/score-sheets/` for the pack, or a single sport page.
+
+Neither `Dataset` markup nor a data page fits here. The site's own data is private user scorecards, so no statistics page is built from it.
+
+### Verified locally
+
+**Stub test.** The test replaced Directus with the four drafts as if published, and the fourth as archived:
+- **Crawl** (now reads every sitemap in robots.txt): 15 pages, **0 problems**. The guides have one H1, titles of 48–58 characters and descriptions of 144–153.
+- **Browser** (phone, desktop and dark): no horizontal scroll and no errors.
+- **Archived guide:** noindex and left out of the sitemap.
+- **Unknown slug:** 404 with noindex.

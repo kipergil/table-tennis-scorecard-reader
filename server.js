@@ -45,7 +45,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   const isHead = req.method === "HEAD";
 
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/s/")) {
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/s/") || url.pathname === "/guides" || url.pathname.startsWith("/guides/")) {
     try {
       const out = await handle({
         method: isHead ? "GET" : req.method,

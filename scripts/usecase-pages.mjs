@@ -240,6 +240,7 @@ const topbar = (active) => `<header class="topbar">
 export const FOOTER_LINKS = [
   ...PERSONAS.map((p) => `<a class="link" href="/for/${p.slug}.html">For ${p.nav.toLowerCase()}</a>`),
   `<a class="link" href="/score-sheets/">Free score sheets</a>`,
+  `<a class="link" href="/guides/">Guides</a>`,
   `<a class="link" href="/tools.html">More table tennis tools</a>`,
   `<a class="link" href="${ALL_TOOLS}" target="_blank" rel="noopener">All my tools</a>`,
 ].join("\n        ");
@@ -563,6 +564,20 @@ function sheetsHubPage() {
 `;
 }
 
+// ---------- Page shell for server-rendered pages (lib/guides.js): the same head, topbar and footer ----------
+// Placeholders are filled (already escaped) at request time: %%TITLE%% %%DESC%% %%URL%% %%ROBOTS%% %%LD%% %%MAIN%%.
+fs.writeFileSync(path.join(ROOT, "..", "lib", "page-template.html"),
+  `${head({ title: "%%TITLE%%", description: "%%DESC%%", url: "%%URL%%" }).replace("</head>", "  %%ROBOTS%%%%LD%%\n</head>")}
+<body class="uc-page">
+  ${topbar("")}
+  <main class="uc-main uc-guide">
+%%MAIN%%
+  </main>
+  ${footer}
+</body>
+</html>
+`);
+
 // ---------- Home page and terms: head tags and JSON-LD, written between <!-- seo:start --> and <!-- seo:end --> ----------
 const stripTags = (h) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 function pageHead({ title, description, url, ld }) {
@@ -623,5 +638,6 @@ fs.writeFileSync(
   path.join(ROOT, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc><lastmod>${lastmod(u)}</lastmod></url>`).join("\n")}\n</urlset>\n`
 );
-fs.writeFileSync(path.join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+// Published guides live in Directus and have their own sitemap, served by lib/guides.js.
+fs.writeFileSync(path.join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /s/\n\nSitemap: ${ORIGIN}/sitemap.xml\nSitemap: ${ORIGIN}/guides/sitemap.xml\n`);
 console.log("wrote", PERSONAS.length + 2, "pages, sitemap.xml, robots.txt");

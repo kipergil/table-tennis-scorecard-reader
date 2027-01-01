@@ -4,3 +4,4 @@ Disallow: /api/
 Disallow: /s/
 
 Sitemap: https://www.snapscorecard.xyz/sitemap.xml
+Sitemap: https://www.snapscorecard.xyz/guides/sitemap.xml
