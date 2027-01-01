@@ -55,6 +55,10 @@
       "destination": "/api/guides"
     },
     {
+      "source": "/guides/",
+      "destination": "/api/guides"
+    },
+    {
       "source": "/guides/:path*",
       "destination": "/api/guides?path=:path*"
     },
